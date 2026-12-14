@@ -10,14 +10,10 @@ reason codes, drift monitoring and a Streamlit cost simulator.**
 > 流程：用 **DuckDB SQL**（CTE、CASE WHEN、視窗函數）做帳戶行為特徵 → 依時間切分訓練／驗證／測試 → Logistic Regression 基準模型對照 **LightGBM**，比較 class weight、欠採樣、SMOTE 等不平衡處理（全部放在 Pipeline 內，只對訓練期 fit）→ 用 **PR-AUC、Recall、Precision** 評估，不看 Accuracy →
 > 建立**成本矩陣**（漏掉詐欺的損失、誤擋客戶的客服與流失成本、人工審核成本），在審核量與誤擋率上限下找最省錢的閾值 →
 > 設計「**規則先擋明顯案例，模型處理灰色地帶**」的雙層防線，分成放行／人工審核／攔截三區 → SHAP 說明「為什麼這筆被攔」→ PSI 漂移監控 → Streamlit 儀表板用滑桿即時看攔截率、誤擋率、審核量與省下的金額。
+> 結果：在真實 PaySim 資料上，一個 SQL 特徵「把帳戶餘額全部轉走」就涵蓋 98% 的詐欺，規則層零誤擋即擋下 98% 詐欺；LightGBM 補上規則漏掉、但金額很大的 1,000 萬分段轉帳，擋下 99.95% 詐欺與 99.9% 金額。因為 PaySim 的詐欺幾乎可以完美分開，我另外做了加入雜訊的**壓力測試**，用來展示門檻、審核量與誤擋率之間的取捨。
 > 面試講稿（1 分鐘與 3 分鐘版）在 [reports/executive_summary.md](reports/executive_summary.md)。
 
-> **Status:** the code, tests and every figure below run end to end on the built-in
-> PaySim-style **simulator**. The numbers on this page are a simulated preview and
-> will be replaced by the run on the real Kaggle data (see
-> [Reproduce with the real data](#reproduce-with-the-real-data)).
-
-![Cost-optimal threshold](reports/figures/07_cost_curve.png)
+![Rules and model on the real data](reports/figures/08_policy_comparison.png)
 
 ## Why this project
 
@@ -30,37 +26,73 @@ a classification contest, and shows every step a bank would ask about: where the
 features come from, how leakage was ruled out, why a transfer was stopped and how
 to know when the model goes stale.
 
-## Results (simulated preview)
+## Results on the real data (Kaggle PaySim)
 
-| Policy on the test period (thresholds chosen on validation) | Frauds stopped | Genuine customers blocked | Reviews per day | Fraud cost saved |
+6,362,620 transactions over 31 days, 8,213 of them fraud (0.13%), all in
+TRANSFER and CASH_OUT. The test period is days 16–31: 390,510 transfers and
+cash-outs with 3,993 frauds worth 6.3B. Thresholds were chosen on the validation
+period and applied unchanged.
+
+| Policy on the test period | Frauds stopped | Money stopped | Genuine customers blocked | Reviews per day | Fraud cost saved |
+|---|---:|---:|---:|---:|---:|
+| Naive rule: review every TRANSFER > 200k | 32.5% | 47.2% | 0 | 3,757 | 46.9% |
+| **Rules only** (SQL, layer 1) | **98.1%** | **88.0%** | **0** | **7** | **88.0%** |
+| Logistic regression, cost-optimal threshold | 99.95% | 99.8% | 20 | 0 | 99.8% |
+| **LightGBM, any threshold from 0.5 to the cost optimum** | **99.95%** | **99.9%** | **0** | **0** | **99.9%** |
+
+What the real data says:
+
+- **One SQL feature nearly solves PaySim.** "Moves the whole balance" fires on
+  0.15% of transactions, covers 98% of fraud and is fraud 99.9% of the time. The
+  two hard BLOCK rules built on it stop 98% of fraud with no genuine customer
+  blocked.
+- **The model earns its place on the money, not the count.** The frauds the rules
+  miss are only 2% of cases but 12% of the stolen amount, such as a 10.4M balance
+  emptied with a transfer of exactly 10,000,000, so no single transfer moves the
+  whole balance. LightGBM catches them (figure 11); 2 of 3,993 frauds get through.
+- **PR-AUC 1.000 is a property of the simulator, not a production claim.** I
+  checked it is not leakage: every feature exists at authorisation time, the
+  no-future test passes, and adding post-settlement balances gives no further gain.
+  Real bank fraud is far noisier, so every threshold looks the same here.
+- **That is why there is a stress test.** The same pipeline on a deliberately
+  noisier simulation (below) is where the threshold, review band and false-block
+  guardrail actually matter.
+- **Monitoring catches a real shift.** Daily volume falls by about 90% after day 17
+  while fraud keeps arriving, so the test fraud rate is 1.0% against 0.16% in
+  training. The score stays stable (PSI 0.009), but payee-activity inputs move
+  (PSI 0.4–0.7) and are flagged for investigation.
+
+| | |
+|---|---|
+| ![Behaviour lift](reports/figures/04_behaviour_lift.png) | ![SHAP cases](reports/figures/11_shap_local_examples.png) |
+| ![SHAP](reports/figures/10_shap_summary.png) | ![Monitoring](reports/figures/12_monitoring.png) |
+
+## Stress test: where the trade-offs show
+
+`make stress-test` runs the identical pipeline on the built-in PaySim-style
+simulator with realistic noise: only about 72% of frauds drain the balance,
+legitimate customers sometimes do, and new payees and night activity are common
+among genuine customers too. Outputs live in
+[`reports/stress_test/`](reports/stress_test/) and in the dashboard's dataset switch.
+
+| Policy on the stress-test period | Frauds stopped | Genuine customers blocked | Reviews per day | Fraud cost saved |
 |---|---:|---:|---:|---:|
-| Naive rule: review every TRANSFER > 200k | 36% | 0% | 571 | 46% |
 | Rules only (layer 1) | 70% | 0.16% | 53 | 69% |
 | LightGBM, default 0.5 threshold | 73% | 0.05% | 0 | 76% |
 | LightGBM, cost-optimal threshold | 99% | 0.99% | 0 | 99.5% |
 | **Two-layer: BLOCK rules + LightGBM pass / review / block** | **99%** | **0.45%** | **45** | **99.4%** |
 
-What the preview already shows (real-data numbers will follow):
+- **The default 0.5 threshold leaves a quarter of fraud through**; the cost curve
+  stops almost all of it.
+- **Cost alone over-blocks**: a stolen balance outweighs hundreds of false blocks,
+  so the pure optimum blocks about 1% of genuine customers. A review band, the hard
+  rules and a 0.5% false-block guardrail halve that for a 0.1-point smaller saving.
+- **A leaky model looks better**: post-settlement balances lift PR-AUC from 0.92
+  to 0.95, and that model is excluded.
 
-- **The default 0.5 threshold leaves a quarter of fraud through.** Picking the
-  threshold from the cost curve stops almost all of it.
-- **Cost alone over-blocks.** Fraud amounts dwarf the cost of a false block, so the
-  pure cost optimum blocks about 1% of genuine customers on the test period. A
-  review band plus a 0.5% false-block guardrail halves that for a 0.1-point
-  smaller saving.
-- **A near-perfect model is a warning sign.** Adding balances recorded *after*
-  settlement lifts PR-AUC from 0.92 to 0.95: that model reads the future and is
-  excluded (figure 06).
-- **History features must be bounded.** An early version counted "all history so
-  far"; in a 31-day extract that grows with the calendar and drifted with PSI > 7.
-  Bounded 1h / 24h / 7d windows plus a 7-day warm-up fixed it (score PSI 0.05).
+![Stress-test cost curve](reports/stress_test/figures/07_cost_curve.png)
 
-| | |
-|---|---|
-| ![Policies](reports/figures/08_policy_comparison.png) | ![Zones](reports/figures/09_decision_zones.png) |
-| ![SHAP](reports/figures/10_shap_summary.png) | ![Monitoring](reports/figures/12_monitoring.png) |
-
-Full write-ups: [01 data and EDA](reports/01_data_and_eda.md) ·
+Full write-ups (real data and stress test): [01 data and EDA](reports/01_data_and_eda.md) ·
 [02 models](reports/02_models.md) · [03 cost and two-layer defence](reports/03_cost_and_defence.md) ·
 [executive summary and interview scripts](reports/executive_summary.md).
 
@@ -92,7 +124,8 @@ Full write-ups: [01 data and EDA](reports/01_data_and_eda.md) ·
    but the model caught, the worst false alarm, and the fraud that got away.
 6. **Monitoring** (`monitor.py`): PSI of the score and every input, daily.
 7. **Dashboard** (`dashboard/app.py`): sliders for the thresholds and every cost
-   assumption; it reads only aggregated score-bin counts.
+   assumption, and a switch between the real data and the stress test; it reads
+   only aggregated score-bin counts.
 
 ## Interactive demo
 
@@ -100,9 +133,8 @@ A Streamlit app ([`dashboard/app.py`](dashboard/app.py)) lets you move the block
 and review thresholds, switch the rule layer on or off and change every cost
 assumption, and immediately see frauds stopped, money stopped, genuine customers
 blocked, reviews per day and the net saving; it also shows the SHAP reason codes
-for single transactions and the drift monitor.
-
-<!-- TODO: add reports/figures/dashboard.png (screenshot) and the Streamlit Cloud link after the real-data run. -->
+for single transactions and the drift monitor. A switch in the sidebar moves
+between the real PaySim results and the stress test.
 
 ```bash
 pip install -r dashboard/requirements.txt
@@ -154,7 +186,8 @@ src/fraudcost/
   monitor.py           PSI of score and inputs, daily
   export_dashboard.py  aggregated dashboard inputs
 dashboard/  app.py + data/ (aggregates only)
-reports/    01-03 write-ups, executive_summary.md, figures/, tables/
+reports/    01-03 write-ups, executive_summary.md, figures/ and tables/ (real data),
+            stress_test/ (noisier simulation)
 tests/      schema, no-future-leakage, cost maths, PSI
 .github/workflows/  ci.yml (simulated, every push), real-data.yml (Kaggle, manual)
 ```
@@ -165,7 +198,8 @@ Requirements: Python 3.10+.
 
 ```bash
 make setup        # pip install
-make all-sim      # simulator -> SQL -> EDA -> models -> cost -> SHAP -> PSI -> dashboard data (~1 min)
+make stress-test  # simulator -> SQL -> EDA -> models -> cost -> SHAP -> PSI -> dashboard data,
+                  # written to reports/stress_test (~2 min, no Kaggle account needed)
 make test         # unit tests incl. the no-future-leakage check
 make app          # Streamlit dashboard
 ```
@@ -182,3 +216,6 @@ The real data is [PaySim on Kaggle](https://www.kaggle.com/datasets/ealaxi/paysi
   aggregated figures, tables and dashboard inputs.
 - **On your own machine:** put your `kaggle.json` in `~/.kaggle/` and run
   `make all` (download ≈ 180 MB, pipeline ≈ 10–20 minutes).
+
+`make all-sim` runs the simulator into the default folders and overwrites the
+real-data results there; use `make stress-test` instead.

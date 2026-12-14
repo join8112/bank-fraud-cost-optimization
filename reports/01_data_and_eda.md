@@ -1,48 +1,71 @@
 # 01 · Data, SQL feature layer and EDA
 
-> Simulated preview: numbers come from the built-in PaySim-style simulator and
-> will be replaced by the Kaggle run.
+Real data: Kaggle PaySim, run on GitHub Actions. The same analysis on the noisier
+simulation is in [`stress_test/`](stress_test/figures/).
 
 ## Data
 
 [PaySim](https://www.kaggle.com/datasets/ealaxi/paysim1) simulates a mobile-money
 service from real transaction logs: 744 hourly steps (31 days), five transaction
 types, origin and destination accounts with balances before and after, and the
-label `isFraud`. In the data, fraud is an account takeover: the victim's balance
-is transferred to a mule account and then cashed out.
+label `isFraud`. Fraud is an account takeover: the victim's balance is transferred
+to a mule account and then cashed out.
 
-| Check (`sql/staging/01_data_cleaning.sql`) | Result |
-|---|---|
-| Rows, non-positive amounts, missing accounts, negative balances | see `tables/dq_summary.csv` |
-| Exact duplicate records | removed with `ROW_NUMBER() ... QUALIFY` |
-| Destination balances that do not add up | common, a known PaySim artefact (see 02, leakage) |
-| Legacy flag `isFlaggedFraud` | fires almost never: a useless rule on its own |
+| Check (`sql/staging/01_data_cleaning.sql`, `tables/dq_summary.csv`) | Result |
+|---|---:|
+| Rows | 6,362,620 |
+| Frauds | 8,213 (0.13%) |
+| Sender accounts / payee accounts | 6,353,307 / 2,722,362 |
+| Non-positive amounts | 16 |
+| Missing accounts, negative balances, exact duplicates | 0 |
+| Payee balances that do not add up after settlement | 1,672,446 (a known PaySim artefact, see 02) |
+| Legacy flag `isFlaggedFraud` | fires 16 times: a useless rule on its own |
+
+Almost every sender appears once, so sender history is thin; the payee side
+(2.7M accounts, many receiving repeatedly) carries the behaviour signal.
 
 ## What the data says
 
 ![Fraud by type](figures/01_fraud_by_type.png)
 
-**Fraud only happens in TRANSFER and CASH_OUT**, so those are the transactions the
-model scores (about 40% of volume). The other types still feed account history.
+**Fraud only happens in TRANSFER (4,097) and CASH_OUT (4,100)**, so those 2.77M
+transactions are scored. The other types still feed account history.
 
 ![Hourly](figures/02_hourly_pattern.png)
 
-**Customers sleep, fraudsters do not.** Genuine volume collapses at night while
-fraud keeps arriving, so the fraud rate between midnight and 6 am is several
-times the daytime rate.
+**Customers sleep, fraudsters do not.** Fraud arrives at the same pace around the
+clock while genuine volume collapses at night: between 2 and 4 am, 42–58% of
+transfers and cash-outs are fraud, against about 0.2% in office hours.
 
 ![Behaviour lift](figures/04_behaviour_lift.png)
 
-**Behaviour gives fraud away** (training period only): a transfer of the same
-amount in the previous hour, moving the whole balance and paying an account that
-received nothing in 7 days each multiply the fraud rate many times over.
+**One behaviour almost gives fraud away** (training period only):
+
+| Flag | Share of transactions | Share of fraud | Fraud rate when true |
+|---|---:|---:|---:|
+| Moves the whole balance | 0.15% | 98.2% | 99.9% |
+| Same-amount transfer in the last hour | 0.26% | 50.3% | 29.5% |
+| Between midnight and 6 am | 0.33% | 24.6% | 11.5% |
+| Payee received nothing in 7 days | 14.1% | 63.8% | 0.7% |
+
+This is how PaySim generates fraud, and it makes the real data close to
+perfectly separable (see 02 and 03).
 
 ![Daily](figures/03_daily_volume_split.png)
 
-**Volume and fraud rate move over the month**, so a random split would mix
-future patterns into training. The split follows time: days 1–7 are a warm-up
-used only as history, then the remaining scored transactions are cut at whole
-hours into 60% train, 20% validation, 20% test (`tables/split_summary.csv`).
+**Volume collapses in the second half of the month while fraud keeps coming.**
+Most days up to day 17 carry 150–250k transfers and cash-outs (days 3–5 are
+almost empty); from day 18 on there are at most 25k a day, while fraud stays at
+about 220–320 a day throughout. A random split would hide this. The split
+follows time: days 1–7 are a warm-up used only as history, then the scored rows
+are cut at whole hours into 60% train, 20% validation, 20% test:
+
+| Split | Steps | Transactions | Frauds | Fraud rate |
+|---|---|---:|---:|---:|
+| warm-up | 1–168 | 847,796 | 1,904 | 0.22% |
+| train | 169–326 | 1,141,999 | 1,770 | 0.16% |
+| validation | 327–378 | 390,088 | 530 | 0.14% |
+| test | 379–743 | 390,510 | 3,993 | 1.02% |
 
 ## SQL feature layer (`sql/features/02_feature_eng.sql`)
 
@@ -56,7 +79,7 @@ the request itself and rows strictly earlier on the event clock
 | Sender history | transactions and amount in the last 24h / 7d, amount ÷ 7-day average | `COUNT/SUM/AVG OVER (RANGE ... PRECEDING)` |
 | Payee history | payments received in 1h / 24h / 7d, transfers received in 24h, hours since last received, new payee | windows + conditional aggregation |
 | Pattern | earlier TRANSFER of the same amount in the last hour | `PARTITION BY amount` window |
-| Post-settlement (excluded) | balance mismatches after settlement | kept only for the leakage demo |
+| Post-settlement (excluded) | balance mismatches after settlement | kept only for the leakage check |
 
 A unit test (`tests/test_pipeline.py::test_features_use_only_the_past`) builds
 the features on the full log and on the log cut at step 400 and checks that every
