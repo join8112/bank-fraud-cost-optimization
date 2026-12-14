@@ -1,13 +1,13 @@
 model,split,description,fit_seconds,pr_auc,roc_auc,base_rate,recall_top0.5pct,precision_top0.5pct,amount_recall_top0.5pct,recall_top1pct,precision_top1pct,amount_recall_top1pct
-LogReg (balanced),valid,"Baseline: logistic regression, log-scaled features, class weights",8.2,0.9995,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
-LogReg (balanced),test,"Baseline: logistic regression, log-scaled features, class weights",8.2,1.0,1.0,0.0102,0.4891,1.0,0.6605,0.978,1.0,0.8644
-LightGBM (no weighting),valid,"Gradient boosting, raw class balance",21.1,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
-LightGBM (no weighting),test,"Gradient boosting, raw class balance",21.1,1.0,1.0,0.0102,0.4891,1.0,0.7301,0.978,1.0,0.8628
-LightGBM (class weight),valid,"Gradient boosting, fraud up-weighted to balance the classes",21.9,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
-LightGBM (class weight),test,"Gradient boosting, fraud up-weighted to balance the classes",21.9,1.0,1.0,0.0102,0.4891,1.0,0.6957,0.978,1.0,0.8707
+LogReg (balanced),valid,"Baseline: logistic regression, log-scaled features, class weights",8.3,0.9995,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
+LogReg (balanced),test,"Baseline: logistic regression, log-scaled features, class weights",8.3,1.0,1.0,0.0102,0.4891,1.0,0.6605,0.978,1.0,0.8644
+LightGBM (no weighting),valid,"Gradient boosting, raw class balance",20.9,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
+LightGBM (no weighting),test,"Gradient boosting, raw class balance",20.9,1.0,1.0,0.0102,0.4891,1.0,0.7301,0.978,1.0,0.8628
+LightGBM (class weight),valid,"Gradient boosting, fraud up-weighted to balance the classes",22.4,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
+LightGBM (class weight),test,"Gradient boosting, fraud up-weighted to balance the classes",22.4,1.0,1.0,0.0102,0.4891,1.0,0.6957,0.978,1.0,0.8707
 LightGBM (under-sample 1:20),valid,"Genuine transactions under-sampled to 20 per fraud, train only",0.9,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
 LightGBM (under-sample 1:20),test,"Genuine transactions under-sampled to 20 per fraud, train only",0.9,1.0,1.0,0.0102,0.4891,1.0,0.5486,0.978,1.0,0.8628
-LightGBM (under-sample + SMOTE),valid,"Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only",4.8,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
-LightGBM (under-sample + SMOTE),test,"Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only",4.8,1.0,1.0,0.0102,0.4891,1.0,0.5657,0.978,1.0,0.8628
-LightGBM + post-settlement fields (LEAKY),valid,Reference only: uses balances recorded after the transaction settled,24.2,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
-LightGBM + post-settlement fields (LEAKY),test,Reference only: uses balances recorded after the transaction settled,24.2,1.0,1.0,0.0102,0.4891,1.0,0.6124,0.978,1.0,0.8644
+LightGBM (under-sample + SMOTE),valid,"Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only",5.0,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
+LightGBM (under-sample + SMOTE),test,"Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only",5.0,1.0,1.0,0.0102,0.4891,1.0,0.5657,0.978,1.0,0.8628
+LightGBM + post-settlement fields (LEAKY),valid,Reference only: uses balances recorded after the transaction settled,20.9,1.0,1.0,0.0014,1.0,0.2718,1.0,1.0,0.1359,1.0
+LightGBM + post-settlement fields (LEAKY),test,Reference only: uses balances recorded after the transaction settled,20.9,1.0,1.0,0.0102,0.4891,1.0,0.6124,0.978,1.0,0.8644
