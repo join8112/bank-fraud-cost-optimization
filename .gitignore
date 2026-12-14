@@ -1,0 +1,22 @@
+# Data and credentials never go into git (Kaggle data is not redistributed)
+/data/
+*.zip
+*.csv
+*.parquet
+*.duckdb
+*.duckdb.wal
+kaggle.json
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+src/*.egg-info/
+models/
+
+# small aggregated result tables are part of the report / dashboard
+!reports/tables/*.csv
+!dashboard/data/*.csv

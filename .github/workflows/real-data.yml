@@ -1,0 +1,85 @@
+# Runs the full pipeline on the real Kaggle PaySim data and commits ONLY the
+# aggregated results (figures, small tables, dashboard inputs).
+#
+# Your Kaggle credentials live in this repository's Actions secrets
+# (Settings -> Secrets and variables -> Actions). They are handed to the one
+# step that downloads the data, as environment variables the Kaggle CLI reads.
+# GitHub masks secret values in logs; nothing here prints, writes or uploads them.
+# Raw data stays on the temporary runner and is deleted with it.
+name: Real data (Kaggle PaySim)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: real-data
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt && pip install -e .
+
+      - name: Check that the Kaggle secrets exist (values are never shown)
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          if [ -n "$KAGGLE_API_TOKEN" ] || { [ -n "$KAGGLE_USERNAME" ] && [ -n "$KAGGLE_KEY" ]; }; then
+            echo "Kaggle credentials found."
+          else
+            echo "::error::Add the repository secrets KAGGLE_USERNAME and KAGGLE_KEY (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Download PaySim from Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: ./scripts/download_data.sh
+
+      - name: Run the pipeline
+        run: make pipeline
+
+      - name: Commit aggregated results only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/figures reports/tables dashboard/data
+          # safety net: nothing from data/, nothing large
+          if git diff --cached --name-only | grep -E '^data/|\.parquet$|\.duckdb$|kaggle\.json'; then
+            echo "::error::Refusing to commit raw data or credentials"; exit 1
+          fi
+          for f in $(git diff --cached --name-only); do
+            if [ -f "$f" ] && [ "$(stat -c%s "$f")" -gt 5000000 ]; then
+              echo "::error::$f is larger than 5 MB"; exit 1
+            fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes in results."
+          else
+            git commit -m "Results on real Kaggle PaySim data (run ${{ github.run_number }})"
+            git push
+          fi
+
+      - name: Keep the result tables as a run artifact too
+        uses: actions/upload-artifact@v4
+        with:
+          name: paysim-results
+          path: |
+            reports/tables
+            reports/figures
+          retention-days: 30

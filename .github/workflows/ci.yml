@@ -1,0 +1,30 @@
+# Runs on every push: unit tests + the whole pipeline on a small simulated
+# sample. Needs no secrets and commits nothing.
+name: CI (simulated data)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt && pip install -e .
+      - name: Unit tests (incl. no-future-leakage check)
+        run: make test
+      - name: End-to-end on simulated data
+        run: |
+          python -m fraudcost.simulate --rows 200000
+          make pipeline
