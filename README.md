@@ -4,6 +4,10 @@
 rule layer plus LightGBM, thresholds chosen by money instead of accuracy, SHAP
 reason codes, drift monitoring and a Streamlit cost simulator.**
 
+[![Open the live dashboard](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://bank-fraud-cost-optimization.streamlit.app/)
+**Live demo:** [bank-fraud-cost-optimization.streamlit.app](https://bank-fraud-cost-optimization.streamlit.app/): move the block and review
+thresholds and the cost assumptions, and switch between the real data and the stress test.
+
 > **中文摘要**
 > 這是我的第二個銀行數據分析作品集專案（第一個是 [信用風險評分卡](https://github.com/join8112/home-credit-risk-scorecard)），主題是**防詐交易偵測與成本最佳化**。
 > 資料來自 Kaggle **PaySim** 行動支付交易模擬資料（約 636 萬筆、31 天、詐欺約 0.13%）。
@@ -128,6 +132,8 @@ Full write-ups (real data and stress test): [01 data and EDA](reports/01_data_an
    only aggregated score-bin counts.
 
 ## Interactive demo
+
+**Live:** [https://bank-fraud-cost-optimization.streamlit.app/](https://bank-fraud-cost-optimization.streamlit.app/)
 
 A Streamlit app ([`dashboard/app.py`](dashboard/app.py)) lets you move the block
 and review thresholds, switch the rule layer on or off and change every cost
