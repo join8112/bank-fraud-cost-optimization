@@ -11,4 +11,5 @@ seaborn>=0.13
 plotly>=5.20
 streamlit>=1.50
 kaggle>=1.7
+six
 pytest>=8
