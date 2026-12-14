@@ -1,0 +1,5 @@
+feature,share_of_blocks,label
+drains_full_balance,0.3451,Moves the whole balance
+n_same_amount_transfer_prev_1h,0.3245,"Same-amount transfers, last 1h"
+amount_to_orig_balance,0.2773,Amount ÷ sender balance
+dest_n_in_prev_7d,0.0531,"Payments payee received, last 7d"

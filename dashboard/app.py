@@ -5,6 +5,8 @@
 Runs only on the aggregated files in dashboard/data (exported by
 `python -m fraudcost.export_dashboard`): score-bin counts for the test period
 and report tables. It needs no Kaggle data and no transaction rows.
+dashboard/data holds the real Kaggle PaySim run; dashboard/data/stress_test the
+noisier simulation from `make stress-test`, where the trade-offs are visible.
 """
 import json
 import sys
@@ -25,11 +27,21 @@ BLUE, ORANGE, AQUA, YELLOW, INK2, GRID = "#2a78d6", "#eb6834", "#1baf7a", "#eda1
 st.set_page_config(page_title="Fraud Defence Cost Simulator", page_icon="🛡️", layout="wide")
 
 
+DATASETS = {"Kaggle PaySim (real data)": DATA, "Stress test (noisier simulation)": DATA / "stress_test"}
+DATASETS = {k: v for k, v in DATASETS.items() if (v / "meta.json").exists()}
+
+
 @st.cache_data
-def load():
-    d = {f.stem: pd.read_csv(f) for f in DATA.glob("*.csv")}
-    d["meta"] = json.loads((DATA / "meta.json").read_text())
+def load(folder):
+    folder = Path(folder)
+    d = {f.stem: pd.read_csv(f) for f in folder.glob("*.csv")}
+    d["meta"] = json.loads((folder / "meta.json").read_text())
     return d
+
+
+def _reset_thresholds():
+    for k in ("t_block", "t_review_w"):
+        st.session_state.pop(k, None)
 
 
 def money(x):
@@ -40,7 +52,12 @@ def money(x):
     return f"{x:,.0f}"
 
 
-D = load()
+st.sidebar.header("Data")
+dataset = st.sidebar.radio("Dataset", list(DATASETS), key="dataset", on_change=_reset_thresholds,
+                           help="On the real PaySim data one SQL feature almost separates fraud perfectly, so "
+                                "every threshold looks the same. The stress test adds realistic noise so the "
+                                "cost trade-offs show.")
+D = load(str(DATASETS[dataset]))
 meta, bins = D["meta"], D["bins_test"]
 edges = [e for e in meta["edges"] if e > 0]
 days = meta["test_days"]
@@ -50,6 +67,7 @@ st.sidebar.header("Decision policy")
 if "t_block" not in st.session_state:
     st.session_state.t_block = min(edges, key=lambda e: abs(e - meta["thresholds"]["block_layered"]))
     st.session_state.t_review_w = min(edges, key=lambda e: abs(e - meta["thresholds"]["review_layered"]))
+if "rules" not in st.session_state:
     st.session_state.rules = True
 
 rules = st.sidebar.toggle("Layer 1: hard BLOCK rules act first", key="rules",
@@ -102,7 +120,11 @@ st.markdown("Move the thresholds and cost assumptions on the left to see how man
             f"Test period: days {meta['first_test_day']}–{meta['last_test_day']}, {meta['n_test']:,} transfers and "
             f"cash-outs, {meta['n_fraud_test']:,} frauds worth {money(meta['fraud_amount_test'])}.")
 if meta["data_source"] != "kaggle":
-    st.info("These numbers come from the built-in PaySim-style **simulator**, not the Kaggle data.")
+    st.info("Stress test: these numbers come from the built-in, deliberately noisier PaySim-style "
+            "**simulator**, not the Kaggle data.")
+else:
+    st.info("Real Kaggle PaySim data. One feature, *moves the whole balance*, separates almost all fraud, "
+            "so most thresholds give the same result. Switch to the stress test to see the trade-offs.")
 
 tab1, tab2, tab3, tab4 = st.tabs(["🎛️ Threshold simulator", "🔍 Why was it flagged?",
                                   "📊 Models & rules", "📈 Monitoring"])

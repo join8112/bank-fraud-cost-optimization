@@ -1,0 +1,5 @@
+split,first_step,last_step,n_transactions,n_fraud,fraud_rate
+warmup,1,168,83005.0,206.0,0.00248
+train,169,382,107097.0,248.0,0.00232
+valid,383,551,35876.0,184.0,0.00513
+test,552,744,35803.0,226.0,0.00631

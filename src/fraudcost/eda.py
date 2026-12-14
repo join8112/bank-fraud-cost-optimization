@@ -134,12 +134,18 @@ def main():
     ax.set_ylabel("Transfers & cash-outs per day")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: money(x)))
     t = ax.twinx()
-    t.plot(daily.day, daily.fraud_rate * 100, color="#0b0b0b", lw=1.6, label="Daily fraud rate")
-    t.set_ylabel("Fraud rate (%)")
+    busy = daily[daily.n_transactions >= 1000]  # a rate on a handful of rows is noise
+    t.plot(busy.day, busy.fraud_rate * 100, color="#0b0b0b", lw=1.6, marker="o", ms=3)
+    t.set_ylabel("Fraud rate (%), days with 1,000+ rows")
+    t.set_ylim(bottom=0)
     t.grid(False)
-    for s, c in colors.items():
-        ax.bar([], [], color=c, label=s)
-    ax.legend(loc="upper right", ncol=4)
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    handles = [Patch(color=c, label=s) for s, c in colors.items()]
+    handles.append(Line2D([], [], color="#0b0b0b", lw=1.6, marker="o", ms=3, label="fraud rate"))
+    ax.set_ylim(top=daily.n_transactions.max() * 1.25)  # room for the legend
+    t.set_ylim(top=busy.fraud_rate.max() * 100 * 1.25)
+    ax.legend(handles=handles, loc="upper right", ncol=5)
     ax.set_xlabel("Day")
     ax.set_title("Time-based split: warm-up, train, validation, test (volume and fraud rate both move)")
     savefig(fig, "03_daily_volume_split.png")

@@ -8,15 +8,23 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW_DIR = Path(os.getenv("FRAUD_RAW_DIR", ROOT / "data" / "raw"))
-DB_PATH = Path(os.getenv("FRAUD_DB_PATH", ROOT / "data" / "fraud.duckdb"))
-PROCESSED_DIR = ROOT / "data" / "processed"
-MODELS_DIR = ROOT / "data" / "models"
+
+
+def _path(var, default):
+    """Folder from an environment variable (relative to the repo root) or the default.
+    `make stress-test` uses these to keep its outputs apart from the real-data run."""
+    return ROOT / os.getenv(var, default)
+
+
+RAW_DIR = _path("FRAUD_RAW_DIR", "data/raw")
+DB_PATH = _path("FRAUD_DB_PATH", "data/fraud.duckdb")
+PROCESSED_DIR = _path("FRAUD_PROCESSED_DIR", "data/processed")
+MODELS_DIR = _path("FRAUD_MODELS_DIR", "data/models")
 SQL_DIR = ROOT / "sql"
-REPORTS_DIR = ROOT / "reports"
+REPORTS_DIR = _path("FRAUD_REPORTS_DIR", "reports")
 FIG_DIR = REPORTS_DIR / "figures"
 TABLE_DIR = REPORTS_DIR / "tables"
-DASH_DIR = ROOT / "dashboard" / "data"
+DASH_DIR = _path("FRAUD_DASH_DIR", "dashboard/data")
 
 # "kaggle" when data/raw holds the real PaySim csv, "simulated" otherwise.
 # build_features writes the detected value to reports/tables/data_source.json.

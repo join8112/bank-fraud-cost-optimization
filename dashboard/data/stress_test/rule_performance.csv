@@ -1,0 +1,25 @@
+split,rule_name,n_hits,n_fraud_hit,precision,recall,amount_recall,precision_rank
+test,Action = BLOCK,212.0,156.0,0.7358,0.6903,0.6812,2
+test,Action = BLOCK or REVIEW,692.0,159.0,0.2298,0.7035,0.6921,5
+test,R1 drain to new payee,141.0,85.0,0.6028,0.3761,0.3593,3
+test,R2 matched cash-out,71.0,71.0,1.0,0.3142,0.3219,1
+test,R3 large night transfer,109.0,5.0,0.0459,0.0221,0.0568,6
+test,R4 drains balance,593.0,159.0,0.2681,0.7035,0.6921,4
+train,Action = BLOCK,260.0,168.0,0.6462,0.6774,0.5845,2
+train,Action = BLOCK or REVIEW,1730.0,175.0,0.1012,0.7056,0.6259,5
+train,R1 drain to new payee,184.0,92.0,0.5,0.371,0.3436,3
+train,R2 matched cash-out,76.0,76.0,1.0,0.3065,0.2409,1
+train,R3 large night transfer,278.0,9.0,0.0324,0.0363,0.0641,6
+train,R4 drains balance,1463.0,171.0,0.1169,0.6895,0.5893,4
+valid,Action = BLOCK,166.0,127.0,0.7651,0.6902,0.7429,2
+valid,Action = BLOCK or REVIEW,708.0,131.0,0.185,0.712,0.7474,5
+valid,R1 drain to new payee,109.0,70.0,0.6422,0.3804,0.4444,3
+valid,R2 matched cash-out,57.0,57.0,1.0,0.3098,0.2985,1
+valid,R3 large night transfer,123.0,4.0,0.0325,0.0217,0.0509,6
+valid,R4 drains balance,593.0,131.0,0.2209,0.712,0.7474,4
+warmup,Action = BLOCK,284.0,143.0,0.5035,0.6942,0.716,2
+warmup,Action = BLOCK or REVIEW,1300.0,146.0,0.1123,0.7087,0.7767,5
+warmup,R1 drain to new payee,224.0,83.0,0.3705,0.4029,0.4244,3
+warmup,R2 matched cash-out,60.0,60.0,1.0,0.2913,0.2916,1
+warmup,R3 large night transfer,221.0,11.0,0.0498,0.0534,0.1442,6
+warmup,R4 drains balance,1091.0,144.0,0.132,0.699,0.7224,4

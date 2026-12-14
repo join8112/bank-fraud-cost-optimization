@@ -1,4 +1,4 @@
-.PHONY: setup data simulate features eda train cost explain monitor dashboard-data app test pipeline all all-sim clean
+.PHONY: setup data simulate features eda train cost explain monitor dashboard-data app test pipeline all all-sim stress-test clean
 
 PY ?= python
 
@@ -45,6 +45,14 @@ pipeline: features eda train cost explain monitor dashboard-data
 all: data pipeline
 
 all-sim: simulate pipeline
+
+# Stress test: the noisier simulator, written to reports/stress_test and
+# dashboard/data/stress_test so it never overwrites the real-data results.
+STRESS_ENV = FRAUD_RAW_DIR=data/sim/raw FRAUD_DB_PATH=data/sim/fraud.duckdb \
+	FRAUD_PROCESSED_DIR=data/sim/processed FRAUD_MODELS_DIR=data/sim/models \
+	FRAUD_REPORTS_DIR=reports/stress_test FRAUD_DASH_DIR=dashboard/data/stress_test
+stress-test:
+	$(STRESS_ENV) $(MAKE) all-sim
 
 clean:
 	rm -rf data/processed data/models data/fraud.duckdb

@@ -20,3 +20,5 @@ models/
 # small aggregated result tables are part of the report / dashboard
 !reports/tables/*.csv
 !dashboard/data/*.csv
+!reports/stress_test/tables/*.csv
+!dashboard/data/stress_test/*.csv

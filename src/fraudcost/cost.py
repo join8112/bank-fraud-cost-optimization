@@ -115,16 +115,19 @@ def _cost_curve(tab_v, thr, tb_single):
                    "cost_false_blocks", "total_cost", "net_saving"]].round(6), "cost_curve.csv")
     cc = cc[cc.share_blocked > 0]
     fig, ax = plt.subplots(figsize=(8, 4))
+    # total underneath, the two parts on top (they overlap it where the other part is zero)
+    ax.plot(cc.share_blocked * 100, cc.total_cost, color="#c9c8c3", lw=5, label="Total cost")
     ax.plot(cc.share_blocked * 100, cc.loss_missed_fraud, color=ORANGE, lw=1.6, label="Fraud losses not stopped")
-    ax.plot(cc.share_blocked * 100, cc.cost_false_blocks, color=BLUE, lw=1.6, label="Cost of blocking genuine customers")
-    ax.plot(cc.share_blocked * 100, cc.total_cost, color="#0b0b0b", lw=2.2, label="Total cost")
+    ax.plot(cc.share_blocked * 100, cc.cost_false_blocks, color=BLUE, lw=1.6, ls="--",
+            label="Cost of blocking genuine customers")
     best = cc.loc[cc.total_cost.idxmin()]
     ax.scatter([best.share_blocked * 100], [best.total_cost], color=AQUA, s=60, zorder=5)
     ax.annotate(f"lowest cost: block top {best.share_blocked:.2%}\nscore threshold {best.threshold:.4g}",
                 (best.share_blocked * 100, best.total_cost), xytext=(12, 22), textcoords="offset points",
                 fontsize=8, color=INK2, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.6))
     ax.set_xscale("log")
-    ax.set_yscale("log")
+    ax.set_yscale("symlog", linthresh=1e4)  # log scale that can still show a cost of 0
+    ax.set_ylim(bottom=0)
     ax.set_xlabel("Transactions blocked (%, log scale)")
     ax.set_ylabel("Cost in the validation period (log scale)")
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: money(x)))
