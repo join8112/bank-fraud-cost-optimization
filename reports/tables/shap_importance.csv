@@ -1,23 +1,23 @@
 feature,label,mean_abs_shap,share
-amount_to_orig_balance,Amount ÷ sender balance,0.5477,0.22213
-dest_n_in_prev_7d,"Payments payee received, last 7d",0.35446,0.14376
-hour_of_day,Hour of day,0.27017,0.10957
-orig_balance_before,Sender balance before,0.23653,0.09593
-dest_balance_before,Payee balance before,0.18746,0.07603
-amount,Amount,0.1812,0.07349
-amount_vs_orig_avg,Amount ÷ sender's 7-day average,0.16605,0.06735
-is_transfer,Is a TRANSFER (vs CASH_OUT),0.08772,0.03557
-drains_full_balance,Moves the whole balance,0.08767,0.03556
-n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.08471,0.03436
-dest_hours_since_last_in,Hours since payee last received money,0.07407,0.03004
-dest_balance_zero,Payee balance is zero,0.05356,0.02172
-orig_n_prev_7d,"Sender's transactions, last 7d",0.04763,0.01932
-orig_amount_prev_24h,"Sender's amount, last 24h",0.04722,0.01915
-is_night,Between 0 and 6 am,0.01582,0.00642
-dest_amount_in_prev_24h,"Amount payee received, last 24h",0.01256,0.00509
-dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.00705,0.00286
-is_new_payee,Payee received nothing in 7 days,0.00198,0.0008
-dest_n_in_prev_24h,"Payments payee received, last 24h",0.00128,0.00052
-orig_n_prev_24h,"Sender's transactions, last 24h",0.00085,0.00034
-dest_n_in_prev_1h,"Payments payee received, last 1h",0.0,0.0
-orig_balance_zero,Sender balance is zero,0.0,0.0
+drains_full_balance,Moves the whole balance,3.62651,0.42239
+amount_to_orig_balance,Amount ÷ sender balance,1.41584,0.16491
+dest_balance_before,Payee balance before,1.01573,0.11831
+orig_balance_before,Sender balance before,0.43628,0.05082
+dest_hours_since_last_in,Hours since payee last received money,0.38542,0.04489
+amount,Amount,0.3591,0.04183
+n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.33281,0.03876
+dest_n_in_prev_7d,"Payments payee received, last 7d",0.27015,0.03147
+hour_of_day,Hour of day,0.24733,0.02881
+is_transfer,Is a TRANSFER (vs CASH_OUT),0.18864,0.02197
+dest_balance_zero,Payee balance is zero,0.17522,0.02041
+dest_amount_in_prev_24h,"Amount payee received, last 24h",0.04361,0.00508
+dest_n_in_prev_24h,"Payments payee received, last 24h",0.03997,0.00466
+orig_balance_zero,Sender balance is zero,0.02732,0.00318
+is_night,Between 0 and 6 am,0.01022,0.00119
+is_new_payee,Payee received nothing in 7 days,0.00839,0.00098
+dest_n_in_prev_1h,"Payments payee received, last 1h",0.00199,0.00023
+dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0011,0.00013
+orig_n_prev_7d,"Sender's transactions, last 7d",0.0,0.0
+amount_vs_orig_avg,Amount ÷ sender's 7-day average,0.0,0.0
+orig_amount_prev_24h,"Sender's amount, last 24h",0.0,0.0
+orig_n_prev_24h,"Sender's transactions, last 24h",0.0,0.0

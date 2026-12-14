@@ -1,67 +1,67 @@
 case,case_label,score,tx_type,amount,rule_action,is_fraud,feature,label,value,shap,base_value
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,amount,Amount,2812464.58,0.7471669546217465,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,orig_balance_before,Sender balance before,3115863.54,1.5741345620982004,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,dest_balance_before,Payee balance before,72954.47,0.6916407277074618,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,amount_to_orig_balance,Amount ÷ sender balance,0.9026276484495852,6.148726859635747,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,amount_vs_orig_avg,Amount ÷ sender's 7-day average,,-0.037045408090877294,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,orig_n_prev_7d,"Sender's transactions, last 7d",0.0,-0.006563325364895002,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,orig_n_prev_24h,"Sender's transactions, last 24h",0.0,-0.0001876164965880283,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,orig_amount_prev_24h,"Sender's amount, last 24h",0.0,-0.007540821655578173,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,dest_n_in_prev_7d,"Payments payee received, last 7d",0.0,1.2331862484969645,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,dest_n_in_prev_1h,"Payments payee received, last 1h",0.0,0.0,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,dest_n_in_prev_24h,"Payments payee received, last 24h",0.0,0.0016529356560492185,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,dest_amount_in_prev_24h,"Amount payee received, last 24h",0.0,0.029238310430276825,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0,-0.003029536671810319,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,dest_hours_since_last_in,Hours since payee last received money,168.0,0.12739516786805508,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",1.0,9.28041943671917,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,is_transfer,Is a TRANSFER (vs CASH_OUT),0.0,-0.023929932616579372,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,is_night,Between 0 and 6 am,1.0,0.1321439392493288,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,orig_balance_zero,Sender balance is zero,0.0,0.0,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,dest_balance_zero,Payee balance is zero,0.0,0.04621302791526439,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,drains_full_balance,Moves the whole balance,0.0,-0.025917720845603325,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,is_new_payee,Payee received nothing in 7 days,1.0,0.0029714314894770857,-13.688153942734905
-caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99925,CASH_OUT,2812464.58,NONE,1,hour_of_day,Hour of day,2.0,0.9697300421549137,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,amount,Amount,832947.88,1.0701390933821195,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,orig_balance_before,Sender balance before,832947.88,1.0844552251691417,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,dest_balance_before,Payee balance before,0.0,1.7671633713380936,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,amount_to_orig_balance,Amount ÷ sender balance,1.0,3.513191895131629,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,amount_vs_orig_avg,Amount ÷ sender's 7-day average,,0.050873919604801546,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,orig_n_prev_7d,"Sender's transactions, last 7d",0.0,-0.0024108580121319284,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,orig_n_prev_24h,"Sender's transactions, last 24h",0.0,-0.0023699354751884664,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,orig_amount_prev_24h,"Sender's amount, last 24h",0.0,-0.0443604337349065,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,dest_n_in_prev_7d,"Payments payee received, last 7d",0.0,3.841386070151897,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,dest_n_in_prev_1h,"Payments payee received, last 1h",0.0,0.0,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,dest_n_in_prev_24h,"Payments payee received, last 24h",0.0,0.014579164700120422,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,dest_amount_in_prev_24h,"Amount payee received, last 24h",0.0,-0.005823224876809759,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0,-0.0030147090744221893,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,dest_hours_since_last_in,Hours since payee last received money,168.0,0.6037716507726488,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0,-0.03236023173713384,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,is_transfer,Is a TRANSFER (vs CASH_OUT),1.0,0.7455148586889104,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,is_night,Between 0 and 6 am,1.0,0.15811632151057456,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,orig_balance_zero,Sender balance is zero,0.0,0.0,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,dest_balance_zero,Payee balance is zero,1.0,-0.11458641012367626,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,drains_full_balance,Moves the whole balance,1.0,4.324726928474923,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,is_new_payee,Payee received nothing in 7 days,1.0,0.00012513225902969252,-13.688153942734905
-false_alarm,Genuine transaction with the highest score (a false alarm),0.97721,TRANSFER,832947.88,BLOCK,0,hour_of_day,Hour of day,0.0,0.4773963724957149,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,amount,Amount,123926.46,-0.8100213600137977,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,orig_balance_before,Sender balance before,163653.73,0.22395989543353467,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,dest_balance_before,Payee balance before,206264.7,-0.2650437405560471,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,amount_to_orig_balance,Amount ÷ sender balance,0.7572480016190282,2.0866445825244937,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,amount_vs_orig_avg,Amount ÷ sender's 7-day average,,-0.32759364337317215,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,orig_n_prev_7d,"Sender's transactions, last 7d",0.0,-0.07742431930472242,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,orig_n_prev_24h,"Sender's transactions, last 24h",0.0,-0.0023743509127925064,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,orig_amount_prev_24h,"Sender's amount, last 24h",0.0,-0.05364365720058533,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,dest_n_in_prev_7d,"Payments payee received, last 7d",1.0,0.9522235373510236,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,dest_n_in_prev_1h,"Payments payee received, last 1h",0.0,0.0,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,dest_n_in_prev_24h,"Payments payee received, last 24h",0.0,-0.0008032377663933693,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,dest_amount_in_prev_24h,"Amount payee received, last 24h",0.0,-0.014699872931511706,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0,-0.004607383306859887,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,dest_hours_since_last_in,Hours since payee last received money,162.0,0.07401657486142206,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0,-0.03798066191653864,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,is_transfer,Is a TRANSFER (vs CASH_OUT),1.0,0.27547973404086473,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,is_night,Between 0 and 6 am,0.0,-0.010726129478588526,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,orig_balance_zero,Sender balance is zero,0.0,0.0,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,dest_balance_zero,Payee balance is zero,0.0,0.027073840718862,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,drains_full_balance,Moves the whole balance,0.0,-0.03118067295230109,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,is_new_payee,Payee received nothing in 7 days,0.0,-0.000491203252446019,-13.688153942734905
-missed_fraud,Fraud with the lowest score (missed),1e-05,TRANSFER,123926.46,NONE,1,hour_of_day,Hour of day,10.0,-0.2646732961851013,-13.688153942734905
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,amount,Amount,10000000.0,7.549227922347846,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,orig_balance_before,Sender balance before,10390763.24,5.993464287105871,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,dest_balance_before,Payee balance before,0.0,2.625345142074765,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,amount_to_orig_balance,Amount ÷ sender balance,0.9623932110688723,3.7679143564082733,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,amount_vs_orig_avg,Amount ÷ sender's 7-day average,,0.0,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,orig_n_prev_7d,"Sender's transactions, last 7d",0.0,0.0,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,orig_n_prev_24h,"Sender's transactions, last 24h",0.0,0.0,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,orig_amount_prev_24h,"Sender's amount, last 24h",0.0,0.0,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,dest_n_in_prev_7d,"Payments payee received, last 7d",0.0,0.711898431311887,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,dest_n_in_prev_1h,"Payments payee received, last 1h",0.0,0.0010292450478647862,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,dest_n_in_prev_24h,"Payments payee received, last 24h",0.0,-0.017957824226313174,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,dest_amount_in_prev_24h,"Amount payee received, last 24h",0.0,0.13352629624962145,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0,0.000364403857891621,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,dest_hours_since_last_in,Hours since payee last received money,168.0,1.0415088598012014,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0,0.0679872168815497,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,is_transfer,Is a TRANSFER (vs CASH_OUT),1.0,0.6349112442534398,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,is_night,Between 0 and 6 am,0.0,-0.0002543228698804778,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,orig_balance_zero,Sender balance is zero,0.0,-0.0056313780112181135,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,dest_balance_zero,Payee balance is zero,1.0,0.7713080874914137,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,drains_full_balance,Moves the whole balance,0.0,-0.03381509188501002,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,is_new_payee,Payee received nothing in 7 days,1.0,0.02915682122815294,-17.367284491364476
+caught_by_model,"Fraud the hard rules let through, stopped by the model",0.99823,TRANSFER,10000000.0,NONE,1,hour_of_day,Hour of day,17.0,0.43299275578700386,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,amount,Amount,50786.92,0.5437240144027213,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,orig_balance_before,Sender balance before,0.0,1.6966070900886847,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,dest_balance_before,Payee balance before,0.0,3.6323588450123663,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,amount_to_orig_balance,Amount ÷ sender balance,,3.334611412629826,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,amount_vs_orig_avg,Amount ÷ sender's 7-day average,,0.0,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,orig_n_prev_7d,"Sender's transactions, last 7d",0.0,0.0,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,orig_n_prev_24h,"Sender's transactions, last 24h",0.0,0.0,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,orig_amount_prev_24h,"Sender's amount, last 24h",0.0,0.0,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,dest_n_in_prev_7d,"Payments payee received, last 7d",0.0,1.1852680495556531,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,dest_n_in_prev_1h,"Payments payee received, last 1h",0.0,0.006357188970036171,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,dest_n_in_prev_24h,"Payments payee received, last 24h",0.0,-0.016633687822306613,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,dest_amount_in_prev_24h,"Amount payee received, last 24h",0.0,0.212983686958734,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0,0.0017272059174067537,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,dest_hours_since_last_in,Hours since payee last received money,168.0,0.5566412248622155,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0,-0.0043080768106268045,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,is_transfer,Is a TRANSFER (vs CASH_OUT),0.0,-0.030639104434837246,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,is_night,Between 0 and 6 am,0.0,-0.0003656209964953361,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,orig_balance_zero,Sender balance is zero,1.0,0.4349129096569154,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,dest_balance_zero,Payee balance is zero,1.0,1.1066735799736662,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,drains_full_balance,Moves the whole balance,0.0,-0.034332738138493885,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,is_new_payee,Payee received nothing in 7 days,1.0,0.05663319571517452,-17.367284491364476
+false_alarm,Genuine transaction with the highest score (a false alarm),0.04259,CASH_OUT,50786.92,NONE,0,hour_of_day,Hour of day,13.0,1.5725530812558626,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,amount,Amount,399045.08,0.6731377230942316,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,orig_balance_before,Sender balance before,10399045.08,3.2965001896304633,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,dest_balance_before,Payee balance before,0.0,1.754676991571246,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,amount_to_orig_balance,Amount ÷ sender balance,0.03837324263238986,1.0491160442399585,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,amount_vs_orig_avg,Amount ÷ sender's 7-day average,,0.0,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,orig_n_prev_7d,"Sender's transactions, last 7d",0.0,0.0,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,orig_n_prev_24h,"Sender's transactions, last 24h",0.0,0.0,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,orig_amount_prev_24h,"Sender's amount, last 24h",0.0,0.0,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,dest_n_in_prev_7d,"Payments payee received, last 7d",0.0,0.5054352931283447,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,dest_n_in_prev_1h,"Payments payee received, last 1h",0.0,0.0005057396845687328,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,dest_n_in_prev_24h,"Payments payee received, last 24h",0.0,-0.02588736693767374,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,dest_amount_in_prev_24h,"Amount payee received, last 24h",0.0,0.004035741528000525,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0,-0.0001861913697807246,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,dest_hours_since_last_in,Hours since payee last received money,168.0,0.8099359575052089,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0,-0.0036474598604527048,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,is_transfer,Is a TRANSFER (vs CASH_OUT),1.0,0.6444106282656343,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,is_night,Between 0 and 6 am,0.0,-0.0002542892792315476,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,orig_balance_zero,Sender balance is zero,0.0,-0.00440542726000215,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,dest_balance_zero,Payee balance is zero,1.0,0.47540307180237923,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,drains_full_balance,Moves the whole balance,0.0,-0.034822092737491,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,is_new_payee,Payee received nothing in 7 days,1.0,0.01813798220506819,-17.367284491364476
+missed_fraud,Fraud with the lowest score (missed),0.00033,TRANSFER,399045.08,NONE,1,hour_of_day,Hour of day,21.0,0.17851705088053513,-17.367284491364476

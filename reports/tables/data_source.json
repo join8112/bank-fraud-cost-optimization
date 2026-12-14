@@ -1,6 +1,6 @@
 {
-  "source": "simulated",
-  "file": "PS_simulated_log.csv",
-  "n_rows": 599964,
-  "kaggle_dataset": null
+  "source": "kaggle",
+  "file": "PS_20174392719_1491204439457_log.csv",
+  "n_rows": 6362620,
+  "kaggle_dataset": "ealaxi/paysim1"
 }

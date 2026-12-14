@@ -1,2 +1,2 @@
 n_rows,n_orig_accounts,n_dest_accounts,min_step,max_step,n_nonpositive_amount,n_missing_account,n_negative_balance,n_fraud,n_legacy_flagged,n_exact_duplicates,n_legacy_flagged_fraud,n_dest_balance_mismatch
-599964,190019,61429,1,744,0.0,0.0,0.0,864.0,2.0,0,2.0,142689.0
+6362620,6353307,2722362,1,743,16.0,0.0,0.0,8213.0,16.0,0,16.0,1672446.0
