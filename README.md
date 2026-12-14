@@ -81,18 +81,27 @@ legitimate customers sometimes do, and new payees and night activity are common
 among genuine customers too. Outputs live in
 [`reports/stress_test/`](reports/stress_test/) and in the dashboard's dataset switch.
 
+Thresholds were chosen on validation under two limits: at most 1% of volume
+reviewed (about 40 a day here) and at most 0.5% of genuine customers blocked.
+Every policy below met both limits on validation.
+
 | Policy on the stress-test period | Frauds stopped | Genuine customers blocked | Reviews per day | Fraud cost saved |
 |---|---:|---:|---:|---:|
 | Rules only (layer 1) | 70% | 0.16% | 53 | 69% |
 | LightGBM, default 0.5 threshold | 73% | 0.05% | 0 | 76% |
-| LightGBM, cost-optimal threshold | 99% | 0.99% | 0 | 99.5% |
-| **Two-layer: BLOCK rules + LightGBM pass / review / block** | **99%** | **0.45%** | **45** | **99.4%** |
+| LightGBM, cost-optimal threshold | 99% | 0.99% (over the limit) | 0 | 99.5% |
+| **Two-layer: BLOCK rules + LightGBM pass / review / block** | **99%** | **0.45%** | **45 (over the limit)** | **99.4%** |
+| LightGBM, expected loss per transaction | 99% | 0.49% | 38 | 99.7% |
 
 - **The default 0.5 threshold leaves a quarter of fraud through**; the cost curve
   stops almost all of it.
-- **Cost alone over-blocks**: a stolen balance outweighs hundreds of false blocks,
-  so the pure optimum blocks about 1% of genuine customers. A review band, the hard
-  rules and a 0.5% false-block guardrail halve that for a 0.1-point smaller saving.
+- **Limits set on validation drift in production.** The single cost-optimal
+  threshold blocked 0.46% of genuine customers on validation but 0.99% on test,
+  twice the limit, because the test period has more fraud and different payee
+  behaviour. The two-layer defence keeps false blocks under 0.5% but needs about
+  45 reviews a day against a capacity of about 40. Only the amount-aware
+  expected-loss policy stays inside both limits, with the best saving. The
+  lesson for a bank: re-check threshold limits on live data, not only once.
 - **A leaky model looks better**: post-settlement balances lift PR-AUC from 0.92
   to 0.95, and that model is excluded.
 

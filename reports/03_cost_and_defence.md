@@ -57,17 +57,21 @@ assumptions are sliders in the dashboard.
 ![Stress cost curve](stress_test/figures/07_cost_curve.png)
 
 1. **The default 0.5 threshold is arbitrary**: it lets a quarter of fraud through.
-2. **Cost alone over-blocks.** A stolen balance is worth hundreds of false blocks,
-   so the pure optimum blocks about 1% of genuine customers. The review band and
-   the hard rules bring false blocks under 0.5% for a negligible loss in savings,
-   at about 45 reviews a day, slightly above the 1% review capacity (about 40 a
-   day) on this test period. The customer-experience limit is a business
-   decision, not a modelling detail.
+2. **Limits set on validation do not hold by themselves.** Every threshold was
+   chosen on validation under both limits (at most 0.5% of genuine customers
+   blocked, at most 1% of volume reviewed), and every policy met them there:
+   the single cost-optimal block threshold blocked 0.46% of genuine customers.
+   On the test period, which has more fraud and different payee behaviour, the
+   same threshold blocks 0.99%, twice the limit, and the review band 0.78%. The
+   two-layer defence stays under the false-block limit (0.45%) but needs about
+   45 reviews a day against a capacity of about 40. A bank would re-check these
+   limits on live data every week, which is what the monitoring step is for.
 3. **Rules and model complement each other**: the rules are transparent, the model
    catches the frauds that do not fit them.
 4. **Amount matters.** Blocking when calibrated probability × amount exceeds the
-   cost of a false block gives the best saving: a 5M transfer deserves scrutiny at
-   a much lower score than a 5k one.
+   cost of a false block gives the best saving, and here it is the only policy
+   that stays inside both limits on test (0.49% blocked, 38 reviews a day): a 5M
+   transfer deserves scrutiny at a much lower score than a 5k one.
 
 ![Zones](stress_test/figures/09_decision_zones.png)
 
