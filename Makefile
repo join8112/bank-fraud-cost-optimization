@@ -3,7 +3,7 @@
 PY ?= python
 
 setup:
-	pip install -r requirements.txt && pip install -e .
+	pip install -r requirements.txt -c constraints.txt && pip install -e .
 
 # real data: Kaggle PaySim (needs your own ~/.kaggle/kaggle.json or KAGGLE_USERNAME / KAGGLE_KEY)
 data:
@@ -44,6 +44,8 @@ pipeline: features eda train cost explain monitor dashboard-data
 
 all: data pipeline
 
+# (insists on the simulated file even when the Kaggle csv is in the same folder)
+all-sim: export FRAUD_SOURCE = simulated
 all-sim: simulate pipeline
 
 # Stress test: the noisier simulator, written to reports/stress_test and

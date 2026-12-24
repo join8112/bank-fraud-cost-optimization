@@ -33,6 +33,13 @@ BINARY = ["is_transfer", "is_night", "orig_balance_zero", "dest_balance_zero",
           "drains_full_balance", "is_new_payee"]
 HOUR = ["hour_of_day"]
 FEATURES = NUMERIC + BINARY + HOUR
+# The dataset's author warns against the balance columns: transactions detected as
+# fraud are cancelled, so balances may carry a trace of the label. The "after"
+# balances are never used; the "before" balances exist at authorisation time and are
+# used, so one reference model leaves out everything built on them to show how much
+# the result depends on them.
+BALANCE = ["orig_balance_before", "dest_balance_before", "amount_to_orig_balance",
+           "orig_balance_zero", "dest_balance_zero", "drains_full_balance"]
 # recorded after settlement -> NOT available when the transaction is authorised
 LEAKY = ["post_balance_error_orig", "post_balance_error_dest"]
 
@@ -96,9 +103,13 @@ LGBM_PARAMS = dict(n_estimators=400, learning_rate=0.05, num_leaves=31, min_chil
                    random_state=SEED, n_jobs=-1, verbose=-1)
 
 
+NO_BALANCE = "LightGBM (no balance fields)"
+
+
 def build_models():
     """name -> (feature list, unfitted pipeline, description)."""
     cols = FEATURES
+    no_balance = [c for c in FEATURES if c not in BALANCE]
     return {
         "LogReg (balanced)": (cols, Pipeline([
             ("prep", linear_preprocessor()),
@@ -124,6 +135,10 @@ def build_models():
             ("smote", SMOTE(sampling_strategy=0.2, random_state=SEED)),
             ("clf", LGBMClassifier(**LGBM_PARAMS)),
         ]), "Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only"),
+        NO_BALANCE: (no_balance, Pipeline([
+            ("prep", tree_preprocessor(no_balance)),
+            ("clf", LGBMClassifier(**LGBM_PARAMS)),
+        ]), "Reference only: no feature built on an account balance"),
         "LightGBM + post-settlement fields (LEAKY)": (cols + LEAKY, Pipeline([
             ("prep", tree_preprocessor(cols + LEAKY)),
             ("clf", LGBMClassifier(class_weight="balanced", **LGBM_PARAMS)),

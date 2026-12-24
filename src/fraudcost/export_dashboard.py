@@ -2,8 +2,9 @@
 
     python -m fraudcost.export_dashboard
 
-No transaction rows and no account names leave data/: the dashboard ships with
-score-bin counts for the test period and the report tables only.
+The dashboard ships with score-bin counts for the test period and the report
+tables. The only single transactions in it are the three SHAP examples (amount,
+balances and history features, no account names); everything else is aggregated.
 """
 import json
 import shutil
@@ -23,18 +24,19 @@ def main():
     DASH_DIR.mkdir(parents=True, exist_ok=True)
     champ = load_json("champion.json")
     thr = load_json("thresholds.json")
-    df = load_features()[["tx_id", "split", "day", "amount", "is_fraud", "rule_action"]]
+    df = load_features()[["tx_id", "split", "day", "amount", "is_fraud", "incident_id", "rule_action"]]
     df = df.merge(load_scores()[["tx_id", champ["champion"]]].rename(columns={champ["champion"]: "score"}), on="tx_id")
     test = df[df.split == "test"]
     edges = np.load(PROCESSED_DIR / "bin_edges.npy")
-    bins = bin_table(test.score, test.is_fraud, test.amount, test.rule_action, edges)
+    bins = bin_table(test.score, test.is_fraud, test.amount, test.rule_action, edges, test.incident_id)
     bins.to_csv(DASH_DIR / "bins_test.csv", index=False)
 
     meta = {
         "data_source": load_json("data_source.json")["source"],
         "champion": champ["champion"], "baseline": champ["baseline"],
         "n_test": int(len(test)), "n_fraud_test": int(test.is_fraud.sum()),
-        "fraud_amount_test": float((test.amount * test.is_fraud).sum()),
+        "n_incidents_test": int(bins.n_incidents.sum()),
+        "fraud_amount_test": float(bins.incident_amount.sum()),     # one loss per incident
         "test_days": int(test.day.nunique()), "first_test_day": int(test.day.min()),
         "last_test_day": int(test.day.max()),
         "costs": COSTS, "review_capacity_share": REVIEW_CAPACITY_SHARE,

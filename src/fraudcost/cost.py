@@ -29,7 +29,9 @@ def score_edges(valid_scores):
 
 def expected_loss_actions(p, amount, costs):
     """Per transaction, pick the action with the lowest expected cost given a
-    calibrated fraud probability p. Big transfers get stopped at lower p."""
+    calibrated fraud probability p. Big transfers get stopped at lower p. Each row
+    is decided on its own, as if no later leg could still save the money, because
+    that is all the bank knows at that moment."""
     L, fb, rv = costs["loss_rate_missed_fraud"], costs["cost_false_block"], costs["cost_review"]
     c_pass = p * L * amount
     c_review = rv + p * (1 - costs["review_catch_rate"]) * L * amount + (1 - p) * costs["review_friction_rate"] * fb
@@ -39,16 +41,15 @@ def expected_loss_actions(p, amount, costs):
 
 def main():
     champ = load_json("champion.json")
-    df = load_features()[["tx_id", "split", "day", "tx_type", "amount", "is_fraud", "rule_action"]]
-    sc = load_scores()
-    df = df.merge(sc[["tx_id", champ["champion"], champ["baseline"]]], on="tx_id")
-    df = df.rename(columns={champ["champion"]: "score", champ["baseline"]: "score_baseline"})
+    df = load_features()[["tx_id", "split", "day", "tx_type", "amount", "is_fraud", "incident_id", "rule_action"]]
+    names = {champ["champion"]: "score", champ["baseline"]: "score_baseline",
+             champ["no_balance_reference"]: "score_no_balance"}
+    df = df.merge(load_scores()[["tx_id", *names]].rename(columns=names), on="tx_id")
     v, t = df[df.split == "valid"], df[df.split == "test"]
 
     edges = score_edges(v.score.to_numpy())
     np.save(PROCESSED_DIR / "bin_edges.npy", edges)
-    tab_v = bin_table(v.score, v.is_fraud, v.amount, v.rule_action, edges)
-    tab_t = bin_table(t.score, t.is_fraud, t.amount, t.rule_action, edges)
+    tab_v, tab_t = _bins(v, "score", edges), _bins(t, "score", edges)
     cap_v, cap_t = REVIEW_CAPACITY_SHARE * len(v), REVIEW_CAPACITY_SHARE * len(t)
     thr = edges[edges > 0]
 
@@ -59,29 +60,30 @@ def main():
     tb_lyr, tr_lyr, _ = optimise(tab_v, COSTS, thr, use_rules="block", review=True, max_review=cap_v, **g)
     iso = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(v.score, v.is_fraud)
 
-    # baseline model with its own cost-optimal threshold, for a fair comparison
-    edges_b = score_edges(v.score_baseline.to_numpy())
-    tab_vb = bin_table(v.score_baseline, v.is_fraud, v.amount, v.rule_action, edges_b)
-    tab_tb = bin_table(t.score_baseline, t.is_fraud, t.amount, t.rule_action, edges_b)
-    tb_base, _, _ = optimise(tab_vb, COSTS, edges_b[edges_b > 0], review=False, **g)
+    # baseline and no-balance models with their own cost-optimal thresholds, for a fair comparison
+    def own_threshold(col):
+        e = score_edges(v[col].to_numpy())
+        tb, _, _ = optimise(_bins(v, col, e), COSTS, e[e > 0], review=False, **g)
+        return tb, evaluate(_bins(t, col, e), COSTS, tb)
+
+    tb_base, o_base = own_threshold("score_baseline")
+    tb_nobal, o_nobal = own_threshold("score_no_balance")
 
     # ---- apply unchanged to the test period ----------------------------------------
-    naive = t.assign(lo=0.0, rule_action=np.where((t.tx_type == "TRANSFER") & (t.amount > 200_000), "REVIEW", "NONE"))
-    naive_tab = bin_table(np.zeros(len(t)), t.is_fraud, t.amount, naive.rule_action, [0.0])
+    naive = np.where((t.tx_type == "TRANSFER") & (t.amount > 200_000), 1, 0)
     el_act = expected_loss_actions(iso.predict(t.score), t.amount.to_numpy(), COSTS)
-    el_tab = pd.DataFrame({"lo": 0.0, "rule_action": "NONE", "n_legit": (1 - t.is_fraud).to_numpy(),
-                           "n_fraud": t.is_fraud.to_numpy(), "fraud_amount": (t.amount * t.is_fraud).to_numpy()})
 
     policies = [
         ("No fraud control", evaluate(tab_t, COSTS, use_model=False), "-", "-"),
-        ("Naive rule: review every TRANSFER > 200k", outcome(naive_tab, np.where(naive_tab.rule_action == "REVIEW", 1, 0), COSTS), "-", "-"),
-        ("Rules only (layer 1)", evaluate(tab_t, COSTS, use_model=False, use_rules="all"), "-", "-"),
-        ("LogReg, block at cost-optimal threshold", evaluate(tab_tb, COSTS, tb_base), tb_base, "-"),
+        ("Naive rule: review every TRANSFER > 200k", _row_outcome(t, naive), "-", "-"),
+        ("Rules only (BLOCK + REVIEW rules)", evaluate(tab_t, COSTS, use_model=False, use_rules="all"), "-", "-"),
+        ("LogReg, block at cost-optimal threshold", o_base, tb_base, "-"),
+        ("LightGBM without balance fields, cost-optimal", o_nobal, tb_nobal, "-"),
         ("LightGBM, block at default 0.5", evaluate(tab_t, COSTS, 0.5), 0.5, "-"),
         ("LightGBM, block at cost-optimal threshold", evaluate(tab_t, COSTS, tb_single), tb_single, "-"),
         ("LightGBM, block + review band", evaluate(tab_t, COSTS, tb_two, tr_two), tb_two, tr_two),
         ("Two-layer: BLOCK rules + LightGBM zones", evaluate(tab_t, COSTS, tb_lyr, tr_lyr, use_rules="block"), tb_lyr, tr_lyr),
-        ("LightGBM, expected-loss per transaction", outcome(el_tab, el_act, COSTS), "amount-aware", "amount-aware"),
+        ("LightGBM, expected-loss per transaction", _row_outcome(t, el_act), "amount-aware", "amount-aware"),
     ]
     n_days = t.day.nunique()
     rows = []
@@ -93,26 +95,36 @@ def main():
     pol = pd.DataFrame(rows)
     save_table(pol.round(5), "policy_comparison.csv")
     save_json({"block_single": tb_single, "block_two": tb_two, "review_two": tr_two,
-               "block_layered": tb_lyr, "review_layered": tr_lyr, "baseline_block": tb_base,
+               "block_layered": tb_lyr, "review_layered": tr_lyr, "baseline_block": tb_base, "no_balance_block": tb_nobal,
                "review_capacity_share": REVIEW_CAPACITY_SHARE, "max_false_block_rate": MAX_FALSE_BLOCK_RATE,
                "test_days": int(n_days),
                "costs": COSTS}, "thresholds.json")
-    print(pol[["policy", "fraud_recall", "amount_recall", "false_block_rate", "n_reviewed",
+    print(pol[["policy", "fraud_recall", "incident_recall", "amount_recall", "false_block_rate", "n_reviewed",
                "net_saving", "saving_pct"]].to_string(index=False))
 
-    _cost_curve(tab_v, thr, tb_single)
+    _cost_curve(tab_v, thr)
     _policy_figure(pol)
     _zones_figure(t, tb_lyr, tr_lyr)
 
 
-def _cost_curve(tab_v, thr, tb_single):
+def _bins(d, score, edges):
+    return bin_table(d[score], d.is_fraud, d.amount, d.rule_action, edges, d.incident_id)
+
+
+def _row_outcome(d, act):
+    """Outcome of a policy that decides row by row: bin on the action itself."""
+    tab = bin_table(act, d.is_fraud, d.amount, np.full(len(d), "NONE"), [0, 1, 2], d.incident_id)
+    return outcome(tab, tab.lo, COSTS)
+
+
+def _cost_curve(tab_v, thr):
     rows = []
     for tb in thr:
         o = evaluate(tab_v, COSTS, tb)
         rows.append({"threshold": tb, "share_blocked": o["n_blocked"] / o["n_transactions"], **o})
     cc = pd.DataFrame(rows).sort_values("threshold")
-    save_table(cc[["threshold", "share_blocked", "fraud_recall", "false_block_rate", "loss_missed_fraud",
-                   "cost_false_blocks", "total_cost", "net_saving"]].round(6), "cost_curve.csv")
+    save_table(cc[["threshold", "share_blocked", "fraud_recall", "incident_recall", "false_block_rate",
+                   "loss_missed_fraud", "cost_false_blocks", "total_cost", "net_saving"]].round(6), "cost_curve.csv")
     cc = cc[cc.share_blocked > 0]
     fig, ax = plt.subplots(figsize=(8, 4))
     # total underneath, the two parts on top (they overlap it where the other part is zero)
@@ -165,11 +177,13 @@ def _zones_figure(t, tb, tr):
     ax.axvspan(tb, 1, color=ORANGE, alpha=0.12)
     ymax = ax.get_ylim()[1]
     for x, lab in ((np.sqrt(1e-4 * tr), "PASS"), (np.sqrt(tr * tb), "REVIEW"), (np.sqrt(tb), "BLOCK")):
+        if lab == "REVIEW" and tr == tb:      # no review band
+            continue
         ax.text(x, ymax * 0.4, lab, ha="center", fontsize=9, fontweight="bold", color=INK2)
     ax.set_xlabel("LightGBM fraud score (log scale)")
     ax.set_ylabel("Transactions (log scale)")
     ax.set_title("Test period: three decision zones (BLOCK rules act before the model)")
-    ax.legend(loc="upper right")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2)
     savefig(fig, "09_decision_zones.png")
 
 

@@ -77,7 +77,8 @@ def money(x):
 
 
 def ranking_metrics(y, score, amount, top_shares=(0.005, 0.01)):
-    """Threshold-free metrics plus 'what if we alert on the top x%' metrics.
+    """Threshold-free metrics plus 'what if we alert on the top x%' metrics, all per
+    transaction (the money in cost.py is per fraud incident instead).
     Accuracy is deliberately absent: at 0.2% fraud, 'approve everything' is 99.8% accurate."""
     y = np.asarray(y)
     out = {"pr_auc": average_precision_score(y, score), "roc_auc": roc_auc_score(y, score),

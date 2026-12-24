@@ -6,12 +6,12 @@ Writes
     reports/tables/shap_importance.csv, shap_local_examples.csv, top_block_reasons.csv
     reports/figures/10_shap_summary.png, 11_shap_local_examples.png
 """
+import warnings
+
 import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import warnings
-
 import shap
 
 warnings.filterwarnings("ignore", message=".*shap values output has changed.*")
@@ -22,10 +22,41 @@ from .utils import (BLUE, INK2, ORANGE, load_features, load_json, load_scores, s
                     savefig)
 
 CASES = {
-    "caught_by_model": "Fraud the hard rules let through, stopped by the model",
+    "caught_by_model": "Fraud no hard rule blocks, stopped by the model",
     "false_alarm": "Genuine transaction with the highest score (a false alarm)",
-    "missed_fraud": "Fraud with the lowest score (missed)",
+    "missed_fraud": "Fraud that got through both layers",
 }
+# reason given when a layer-1 rule blocks before the model is asked
+RULE_REASONS = {
+    "r1_drain_to_new_payee": "R1: whole balance to a new payee",
+    "r2_matched_cashout": "R2: cash-out matching a transfer in the last hour",
+}
+
+
+def model_inputs(pipe, X):
+    """What the classifier inside `pipe` sees: every fitted transformer applied in
+    order. Samplers (under-sampling, SMOTE) have no transform and act in fit only."""
+    cols = list(X.columns)
+    out = X
+    for _, step in pipe.steps[:-1]:
+        if hasattr(step, "transform"):
+            out = step.transform(out)
+    return pd.DataFrame(np.asarray(out), columns=cols, index=X.index)
+
+
+def block_reasons(blocked, top_feature):
+    """One reason per blocked transaction. The rules act first, so a rule block is
+    explained by its rule and a model block by the feature that pushed its score up
+    most. Returns the share of blocks per reason."""
+    layer = pd.Series("model", index=blocked.index)
+    reason = pd.Series(top_feature, index=blocked.index, dtype=object)
+    for col in RULE_REASONS:
+        hit = (blocked[col] == 1) & (layer == "model")
+        layer[hit], reason[hit] = "rule", col
+    t = pd.DataFrame({"layer": layer, "feature": reason}).value_counts().reset_index(name="n_blocks")
+    t["share_of_blocks"] = t.n_blocks / max(len(blocked), 1)
+    t["label"] = t.feature.map({**LABELS, **RULE_REASONS})
+    return t
 
 
 def _shap_values(model, X):
@@ -47,8 +78,7 @@ def main():
     df = load_features()
     sc = load_scores()[["tx_id", champ["champion"]]].rename(columns={champ["champion"]: "score"})
     test = df[df.split == "test"].merge(sc, on="tx_id")
-    X_all = pipe.named_steps["prep"].transform(test[cols])
-    X_all = pd.DataFrame(X_all, columns=cols, index=test.index)
+    X_all = model_inputs(pipe, test[cols])
 
     # ---- global: all test fraud + a sample of genuine -------------------------------
     rng = np.random.default_rng(SEED)
@@ -68,21 +98,27 @@ def main():
     fig.axes[0].set_xlabel("Contribution to the score (log-odds); right = more likely fraud")
     savefig(fig, "10_shap_summary.png")
 
-    # ---- reason codes for every blocked transaction ---------------------------------
-    blocked = test.index[test.score >= thr["block_layered"]]
+    # ---- reason codes for every transaction the two-layer defence blocks ------------
+    by_rule = test.rule_action == "BLOCK"
+    blocked = test[by_rule | (test.score >= thr["block_layered"])]
+    top = []
     if len(blocked):
-        svb, _ = _shap_values(model, X_all.loc[blocked])
-        top = pd.Series(np.array(cols)[np.argmax(svb, axis=1)])
-        reasons = (top.value_counts(normalize=True).rename_axis("feature").reset_index(name="share_of_blocks"))
-        reasons["label"] = reasons.feature.map(LABELS)
-        save_table(reasons.round(4), "top_block_reasons.csv")
+        svb, _ = _shap_values(model, X_all.loc[blocked.index])
+        top = np.array(cols)[np.argmax(svb, axis=1)]
+    save_table(block_reasons(blocked, top).round(4), "top_block_reasons.csv")
 
-    # ---- three single transactions -----------------------------------------------------
+    # ---- up to three single transactions -----------------------------------------------
+    # judged per incident: a transfer whose cash-out is stopped was not missed
+    fraud = test[test.is_fraud == 1]
+    legs = fraud.assign(rule_block=by_rule).groupby("incident_id")
+    past_rules = fraud[~legs.rule_block.transform("any")]
+    top_score = legs.score.transform("max")
     picks = {
-        "caught_by_model": test[(test.is_fraud == 1) & (test.rule_action != "BLOCK")].score.idxmax(),
-        "false_alarm": test[test.is_fraud == 0].score.idxmax(),
-        "missed_fraud": test[test.is_fraud == 1].score.idxmin(),
+        "caught_by_model": past_rules[past_rules.score >= thr["block_layered"]].score,
+        "false_alarm": test[test.is_fraud == 0].score,
+        "missed_fraud": past_rules[top_score[past_rules.index] < thr["review_layered"]].score,
     }
+    picks = {case: s.idxmax() for case, s in picks.items() if len(s)}      # highest score = closest call
     rows = []
     for case, i in picks.items():
         s, _ = _shap_values(model, X_all.loc[[i]])
@@ -107,8 +143,9 @@ def fmt_value(v):
 
 
 def _local_figure(local):
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.2))
-    for ax, (case, g) in zip(axes, local.groupby("case", sort=False)):
+    n = local.case.nunique()
+    fig, axes = plt.subplots(1, n, figsize=(5 * n, 4.2), squeeze=False)
+    for ax, (case, g) in zip(axes[0], local.groupby("case", sort=False)):
         g = g.reindex(g.shap.abs().sort_values(ascending=False).index).head(8)[::-1]
         ax.barh([f"{l} = {fmt_value(v)}" for l, v in zip(g.label, g.value)], g.shap,
                 color=[ORANGE if x > 0 else BLUE for x in g.shap])
@@ -117,7 +154,7 @@ def _local_figure(local):
         ax.set_title(f"{CASES[case]}\n{r.tx_type} {fmt_value(r.amount)}, score {r.score:.3f}", fontsize=9)
         ax.tick_params(axis="y", labelsize=7)
         ax.set_xlabel("SHAP (log-odds)")
-    fig.suptitle("Why the model scored three single transactions the way it did", fontweight="bold")
+    fig.suptitle("Why the model scored these single transactions the way it did", fontweight="bold")
     fig.tight_layout()
     savefig(fig, "11_shap_local_examples.png")
 

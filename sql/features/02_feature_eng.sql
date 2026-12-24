@@ -7,8 +7,11 @@
 -- that happened strictly earlier on the event clock (event_t). Window frames
 -- therefore always end at "1 PRECEDING".
 --
--- event_t = step * 10,000,000 + tx_id, so a RANGE of 24 * 10,000,000 is
--- "the previous 24 hours" and 168 * 10,000,000 is "the previous 7 days".
+-- event_t = step * 10,000,000 + tx_id. The log only has whole hours, so "the
+-- previous N hours" means: earlier rows of this clock hour plus the N clock
+-- hours before it. That is a RANGE of N * 10,000,000 + 9,999,999. (N * 10,000,000
+-- alone would never reach the Nth hour back, because its rows have smaller tx_ids:
+-- a cash-out at 14:00 would not see a transfer made at 13:59.)
 --
 -- History features use bounded look-backs (1h / 24h / 7d), never "all history
 -- so far": in a 31-day extract an all-history count keeps growing with the
@@ -34,9 +37,9 @@ orig_hist AS (
     FROM stg_transactions
     WINDOW
         w_orig_7d  AS (PARTITION BY orig_account ORDER BY event_t
-                       RANGE BETWEEN 1680000000 PRECEDING AND 1 PRECEDING),
+                       RANGE BETWEEN 1689999999 PRECEDING AND 1 PRECEDING),
         w_orig_24h AS (PARTITION BY orig_account ORDER BY event_t
-                       RANGE BETWEEN 240000000 PRECEDING AND 1 PRECEDING)
+                       RANGE BETWEEN 249999999 PRECEDING AND 1 PRECEDING)
 ),
 -- ---- 2. history of the receiving (destination) account ------------------------
 dest_hist AS (
@@ -54,11 +57,11 @@ dest_hist AS (
     FROM stg_transactions
     WINDOW
         w_dest_7d  AS (PARTITION BY dest_account ORDER BY event_t
-                       RANGE BETWEEN 1680000000 PRECEDING AND 1 PRECEDING),
+                       RANGE BETWEEN 1689999999 PRECEDING AND 1 PRECEDING),
         w_dest_1h  AS (PARTITION BY dest_account ORDER BY event_t
-                       RANGE BETWEEN 10000000 PRECEDING AND 1 PRECEDING),
+                       RANGE BETWEEN 19999999 PRECEDING AND 1 PRECEDING),
         w_dest_24h AS (PARTITION BY dest_account ORDER BY event_t
-                       RANGE BETWEEN 240000000 PRECEDING AND 1 PRECEDING)
+                       RANGE BETWEEN 249999999 PRECEDING AND 1 PRECEDING)
 ),
 -- ---- 3. "transfer, then cash out the same amount within the hour" -------------
 -- The classic account-takeover pattern: the stolen balance is moved to a mule
@@ -69,7 +72,7 @@ pair_hist AS (
         tx_id,
         COALESCE(SUM(CASE WHEN tx_type = 'TRANSFER' THEN 1 ELSE 0 END) OVER (
             PARTITION BY amount ORDER BY event_t
-            RANGE BETWEEN 10000000 PRECEDING AND 1 PRECEDING), 0)      AS n_same_amount_transfer_prev_1h
+            RANGE BETWEEN 19999999 PRECEDING AND 1 PRECEDING), 0)      AS n_same_amount_transfer_prev_1h
     FROM stg_transactions
     WHERE tx_type IN ('TRANSFER', 'CASH_OUT')
 ),
@@ -122,7 +125,26 @@ JOIN orig_hist o USING (tx_id)
 JOIN dest_hist d USING (tx_id)
 JOIN pair_hist p USING (tx_id);
 
--- ---- 5. time-based split on the cumulative share of scored transactions --------
+-- ---- 5. fraud incidents: count stolen money once ---------------------------------
+-- One takeover is logged twice: the TRANSFER to the mule and the CASH_OUT of the
+-- same amount in the same hour. Both rows are fraud, but it is one loss. Pair the
+-- k-th fraud TRANSFER with the k-th fraud CASH_OUT of the same (step, amount);
+-- a row without a partner is an incident of its own.
+-- This uses the label, so it is for evaluation and costs only, never a feature.
+CREATE OR REPLACE TABLE fraud_incidents AS
+WITH legs AS (
+    SELECT
+        tx_id, step, amount,
+        ROW_NUMBER() OVER (PARTITION BY step, amount, tx_type ORDER BY tx_id) AS k
+    FROM features
+    WHERE is_fraud = 1
+)
+SELECT
+    tx_id,
+    DENSE_RANK() OVER (ORDER BY step, amount, k)                       AS incident_id
+FROM legs;
+
+-- ---- 6. time-based split on the cumulative share of scored transactions --------
 -- Days 1-7 (steps 1-168) are warm-up: they only provide 7-day history.
 -- The rest is cut at whole hours so no hour is split between two sets.
 CREATE OR REPLACE TABLE split_by_step AS
@@ -155,7 +177,12 @@ SELECT
     MAX(step)                       AS last_step,
     SUM(n)                          AS n_transactions,
     SUM(n_fraud)                    AS n_fraud,
+    (SELECT COUNT(DISTINCT i.incident_id)
+       FROM fraud_incidents i
+       JOIN features f USING (tx_id)
+       JOIN split_by_step b USING (step)
+      WHERE b.split = s.split)      AS n_incidents,
     ROUND(SUM(n_fraud) * 1.0 / SUM(n), 5) AS fraud_rate
-FROM split_by_step
+FROM split_by_step s
 GROUP BY split
 ORDER BY first_step;

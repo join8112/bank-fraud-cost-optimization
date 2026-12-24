@@ -26,16 +26,18 @@ FIG_DIR = REPORTS_DIR / "figures"
 TABLE_DIR = REPORTS_DIR / "tables"
 DASH_DIR = _path("FRAUD_DASH_DIR", "dashboard/data")
 
-# "kaggle" when data/raw holds the real PaySim csv, "simulated" otherwise.
-# build_features writes the detected value to reports/tables/data_source.json.
 KAGGLE_DATASET = "ealaxi/paysim1"
+# Which csv in RAW_DIR to use: "auto" takes the real Kaggle file when it is there
+# and the simulated one otherwise; "kaggle" or "simulated" insists on that one
+# (`make all-sim` sets "simulated"). build_features writes what it used to
+# reports/tables/data_source.json.
+RAW_SOURCE = os.getenv("FRAUD_SOURCE", "auto")
 
 SEED = 42
 
-# ---- scope and split ---------------------------------------------------------
-# PaySim only has fraud on TRANSFER and CASH_OUT, so those are the
-# transactions the model scores. History features still use every type.
-SCORED_TYPES = ("TRANSFER", "CASH_OUT")
+# ---- split -------------------------------------------------------------------
+# PaySim only has fraud on TRANSFER and CASH_OUT, so sql/features scores those
+# two; history features still use every type.
 # Time-based split on the cumulative share of scored transactions, cut at
 # whole hours (steps): first 60% train, next 20% validation, last 20% test.
 SPLIT_SHARES = (0.60, 0.20, 0.20)
@@ -43,7 +45,8 @@ SPLIT_SHARES = (0.60, 0.20, 0.20)
 # ---- cost matrix ---------------------------------------------------------------
 COSTS = {
     # share of a missed fraud's amount the bank ends up absorbing
-    # (reimbursement, chargeback, regulator pressure on refunds)
+    # (reimbursement, chargeback, regulator pressure on refunds); a transfer and
+    # the cash-out of the same money are one loss, see policy.py
     "loss_rate_missed_fraud": 1.0,
     # cost of wrongly blocking a genuine transfer: call-centre time and
     # complaint handling (~300) plus churn risk (~2% x ~85,000 customer value)

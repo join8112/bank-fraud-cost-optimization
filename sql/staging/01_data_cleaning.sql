@@ -32,8 +32,8 @@ FROM raw_transactions;
 -- ---- 2. cleaned staging table -------------------------------------------------
 CREATE OR REPLACE TABLE stg_transactions AS
 WITH dedup AS (
-    -- exact duplicate records (same everything but the file position) are
-    -- logged twice by an upstream system; keep the first copy
+    -- the same request (step, type, amount, accounts and balances before) logged
+    -- twice by an upstream system; keep the first copy
     SELECT *
     FROM raw_transactions
     QUALIFY ROW_NUMBER() OVER (

@@ -1,5 +1,5 @@
-split,first_step,last_step,n_transactions,n_fraud,fraud_rate
-warmup,1,168,847796.0,1904.0,0.00225
-train,169,326,1141999.0,1770.0,0.00155
-valid,327,378,390088.0,530.0,0.00136
-test,379,743,390510.0,3993.0,0.01023
+split,first_step,last_step,n_transactions,n_fraud,n_incidents,fraud_rate
+warmup,1,168,847796.0,1904.0,965,0.00225
+train,169,326,1141999.0,1770.0,889,0.00155
+valid,327,378,390088.0,530.0,265,0.00136
+test,379,743,390510.0,3993.0,2003,0.01023

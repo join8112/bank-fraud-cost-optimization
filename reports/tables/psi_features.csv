@@ -1,14 +1,14 @@
 feature,label,psi_train_vs_test,status
-dest_n_in_prev_7d,"Payments payee received, last 7d",0.6821,investigate
+dest_n_in_prev_7d,"Payments payee received, last 7d",0.6787,investigate
 dest_hours_since_last_in,Hours since payee last received money,0.6275,investigate
-dest_n_in_prev_24h,"Payments payee received, last 24h",0.5318,investigate
-dest_amount_in_prev_24h,"Amount payee received, last 24h",0.4048,investigate
-is_new_payee,Payee received nothing in 7 days,0.1732,watch
+dest_n_in_prev_24h,"Payments payee received, last 24h",0.5945,investigate
+dest_amount_in_prev_24h,"Amount payee received, last 24h",0.4081,investigate
+is_new_payee,Payee received nothing in 7 days,0.1687,watch
 hour_of_day,Hour of day,0.1012,watch
-dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0919,stable
-dest_n_in_prev_1h,"Payments payee received, last 1h",0.0274,stable
+dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0974,stable
+dest_n_in_prev_1h,"Payments payee received, last 1h",0.0694,stable
 drains_full_balance,Moves the whole balance,0.0159,stable
-n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.008,stable
+n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0078,stable
 amount_to_orig_balance,Amount ÷ sender balance,0.0048,stable
 is_night,Between 0 and 6 am,0.0041,stable
 dest_balance_before,Payee balance before,0.0035,stable

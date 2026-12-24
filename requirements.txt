@@ -7,7 +7,6 @@ imbalanced-learn>=0.12
 lightgbm>=4.3
 shap>=0.45
 matplotlib>=3.8
-seaborn>=0.13
 plotly>=5.20
 streamlit>=1.50
 kaggle>=1.7

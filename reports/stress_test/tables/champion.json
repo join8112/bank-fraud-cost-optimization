@@ -2,5 +2,6 @@
   "champion": "LightGBM (no weighting)",
   "baseline": "LogReg (balanced)",
   "leaky_reference": "LightGBM + post-settlement fields (LEAKY)",
+  "no_balance_reference": "LightGBM (no balance fields)",
   "champion_file": "lightgbm_no_weighting.joblib"
 }
