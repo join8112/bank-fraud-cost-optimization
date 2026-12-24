@@ -6,7 +6,7 @@ Runs only on the aggregated files in dashboard/data (exported by
 `python -m fraudcost.export_dashboard`): score-bin counts for the test period
 and report tables, plus three single transactions as SHAP examples. It needs no
 Kaggle data.
-dashboard/data holds the real Kaggle PaySim run; dashboard/data/stress_test the
+dashboard/data holds the Kaggle PaySim run; dashboard/data/stress_test the
 noisier simulation from `make stress-test`, where the trade-offs are visible.
 """
 import json
@@ -27,7 +27,7 @@ BLUE, ORANGE, AQUA, YELLOW, INK2, GRID = "#2a78d6", "#eb6834", "#1baf7a", "#eda1
 st.set_page_config(page_title="Fraud Defence Cost Simulator", page_icon="🛡️", layout="wide")
 
 
-DATASETS = {"Kaggle PaySim (real data)": DATA, "Stress test (noisier simulation)": DATA / "stress_test"}
+DATASETS = {"Kaggle PaySim (public dataset)": DATA, "Stress test (noisier simulation)": DATA / "stress_test"}
 DATASETS = {k: v for k, v in DATASETS.items() if (v / "meta.json").exists()}
 
 
@@ -61,7 +61,7 @@ def number(v):
 
 st.sidebar.header("Data")
 dataset = st.sidebar.radio("Dataset", list(DATASETS), key="dataset", on_change=_reset_thresholds,
-                           help="On the real PaySim data one SQL feature almost separates fraud perfectly, so "
+                           help="On the PaySim data one SQL feature almost separates fraud perfectly, so "
                                 "every threshold looks the same. The stress test adds realistic noise so the "
                                 "cost trade-offs show.")
 D = load(str(DATASETS[dataset]))
@@ -132,7 +132,7 @@ if meta["data_source"] != "kaggle":
             f"**simulator**, not the Kaggle data. It is one simulated month with {meta['n_incidents_test']:,} fraud "
             "cases, so small gaps between settings are chance; *Models & rules* repeats it on more months.")
 else:
-    st.info("Real Kaggle PaySim data. One feature, *moves the whole balance*, separates almost all fraud, "
+    st.info("Kaggle PaySim, a public simulated dataset. One feature, *moves the whole balance*, separates almost all fraud, "
             "so most thresholds give nearly the same result. Switch to the stress test to see the trade-offs.")
 
 tab1, tab2, tab3, tab4 = st.tabs(["🎛️ Threshold simulator", "🔍 Why was it flagged?",

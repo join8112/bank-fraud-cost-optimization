@@ -1,6 +1,6 @@
 # 02 · Models, class imbalance and leakage
 
-Real data: Kaggle PaySim. Stress-test tables: [`stress_test/tables/`](stress_test/tables/).
+Data: Kaggle PaySim (public, simulated). Stress-test tables: [`stress_test/tables/`](stress_test/tables/).
 
 ## Set-up
 
@@ -12,7 +12,7 @@ Real data: Kaggle PaySim. Stress-test tables: [`stress_test/tables/`](stress_tes
 - Metrics: **PR-AUC**, and recall / precision if the top 0.5% or 1% of scores were
   alerted. Accuracy is not reported: approving everything is 99.87% accurate.
 
-## Results on the real data (`tables/model_comparison.csv`)
+## Results on PaySim (`tables/model_comparison.csv`)
 
 | Model | Valid PR-AUC | Test PR-AUC |
 |---|---:|---:|

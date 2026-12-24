@@ -1,6 +1,6 @@
 # 03 · Cost matrix, thresholds and the two-layer defence
 
-Real data: Kaggle PaySim. The trade-offs are clearer in the stress test
+Data: Kaggle PaySim (public, simulated). The trade-offs are clearer in the stress test
 (`stress_test/`), covered in the second half.
 
 ## Cost matrix (`src/fraudcost/config.py`)
@@ -20,13 +20,13 @@ are counted per transaction, because each one is work or friction.
 
 This assumes that money still in the mule account can be frozen when the cash-out is
 held. Where that fails (a mule at another bank), only the transfer counts; the
-real-data section shows what that does to the comparison.
+PaySim section shows what that does to the comparison.
 
 Operational limits: reviews ≤ 1% of scored volume; genuine customers blocked ≤
 0.5%. Thresholds are chosen on validation and applied unchanged to test. All
 assumptions are sliders in the dashboard.
 
-## Real data: test period (days 16–31, `tables/policy_comparison.csv`)
+## PaySim: test period (days 16–31, `tables/policy_comparison.csv`)
 
 390,510 transfers and cash-outs, 3,993 fraud rows, 2,003 fraud cases worth 3.20B.
 
@@ -58,8 +58,8 @@ assumptions are sliders in the dashboard.
   in a mule account cannot be frozen, that is the difference between losing 31% and
   losing 0.2%.
 - **Any sensible threshold gives the same answer.** Between 0.5 and 0.98 no test
-  transaction changes sides (the cost curve below drops straight to 0). On the real
-  data the threshold choice cannot be shown; the stress test shows it.
+  transaction changes sides (the cost curve below drops straight to 0). On PaySim
+  the threshold choice cannot be shown; the stress test shows it.
 - **Without balance fields the result survives, at a price.** The dataset's
   description warns against the balance columns (02). A model without them still
   stops 99.5% of cases but blocks 702 genuine customers.
@@ -134,12 +134,12 @@ defence was clearly the cheapest. The repeat does not support that.
 ![Stress cost curve](stress_test/figures/07_cost_curve.png)
 ![Zones](stress_test/figures/09_decision_zones.png)
 
-## Why was it stopped? (SHAP, real data)
+## Why was it stopped? (SHAP, PaySim)
 
 ![SHAP summary](figures/10_shap_summary.png)
 ![SHAP cases](figures/11_shap_local_examples.png)
 
-Every blocked transaction gets a reason. The rules act first, so on the real data
+Every blocked transaction gets a reason. The rules act first, so on PaySim
 97.5% of blocks are explained by a rule (R2 50%, R1 48%); the other 2.5% are model
 blocks whose top SHAP reason is "amount" (`tables/top_block_reasons.csv`). In the
 stress test the model explains 24% of blocks. The three single cases:
@@ -153,7 +153,7 @@ stress test the model explains 24% of blocks. The three single cases:
   17,316,255, exactly what is left after a 10,000,000 transfer. It moves 42% of the
   recorded balance and scores 0.001.
 
-## Monitoring (real data)
+## Monitoring (PaySim)
 
 ![Monitoring](figures/12_monitoring.png)
 

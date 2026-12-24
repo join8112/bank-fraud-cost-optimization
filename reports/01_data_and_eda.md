@@ -1,6 +1,6 @@
 # 01 · Data, SQL feature layer and EDA
 
-Real data: Kaggle PaySim, run on GitHub Actions. The same analysis on the noisier
+Data: Kaggle PaySim, a public simulated dataset, run on GitHub Actions. The same analysis on the noisier
 simulation is in [`stress_test/`](stress_test/figures/).
 
 ## Data
@@ -60,7 +60,7 @@ transfers and cash-outs are fraud, against about 0.2% in office hours.
 | Between midnight and 6 am | 0.33% | 24.6% | 11.5% |
 | Payee received nothing in 7 days | 18.4% | 68.3% | 0.6% |
 
-This is how PaySim generates fraud, and it makes the real data close to
+This is how PaySim generates fraud, and it makes the dataset close to
 perfectly separable (see 02 and 03).
 
 ![Daily](figures/03_daily_volume_split.png)
