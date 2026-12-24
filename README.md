@@ -17,7 +17,7 @@ thresholds and the cost assumptions, and switch between the PaySim data and the 
 > 建立**成本矩陣**（漏掉詐欺的損失、誤擋客戶的客服與流失成本、人工審核成本；同一筆錢的「轉帳＋提領」只算一次損失），在審核量與誤擋率上限下找最省錢的閾值 →
 > 設計「**規則先擋明顯案例，模型處理灰色地帶**」的雙層防線，分成放行／人工審核／攔截三區 → SHAP 說明「為什麼這筆被攔」→ PSI 漂移監控 → Streamlit 儀表板用滑桿即時看攔截率、誤擋率、審核量與省下的金額。
 > 結果：測試期 2,003 起詐欺、32 億。兩條 SQL 攔截規則零誤擋，擋下 99.7% 的案件與 98.5% 的金額；LightGBM 提高到 99.9% 與 99.8%，而且幾乎都在第一步「轉帳」就攔下，規則在這一步只攔得下 69% 的金額。因為 PaySim 的詐欺幾乎可以完美分開，我另外做了加入雜訊的**壓力測試**，用來展示門檻、審核量與誤擋率之間的取捨。
-> 面試講稿（1 分鐘與 3 分鐘版）在 [reports/executive_summary.md](reports/executive_summary.md)。
+> 較完整的中文摘要在 [reports/executive_summary.md](reports/executive_summary.md)。
 
 ![Rules and model on the PaySim data](reports/figures/08_policy_comparison.png)
 
@@ -132,7 +132,7 @@ The figures, SHAP cases and dashboard view of the stress test show one of these 
 
 Full write-ups (PaySim and stress test): [01 data and EDA](reports/01_data_and_eda.md) ·
 [02 models](reports/02_models.md) · [03 cost and two-layer defence](reports/03_cost_and_defence.md) ·
-[executive summary and interview scripts](reports/executive_summary.md).
+[executive summary, in Chinese](reports/executive_summary.md).
 
 ## Method in one screen
 
