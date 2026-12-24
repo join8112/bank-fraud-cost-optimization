@@ -19,26 +19,24 @@ from .utils import (BLUE, INK2, ORANGE, YELLOW, load_features, load_json, load_s
 
 
 def psi(expected, actual, bins=10):
-    """PSI with quantile bins of the expected (training) distribution.
+    """PSI with about `bins` bins of equal mass in the expected (training) data.
     Missing values get their own bin; empty bins are floored at 1e-4.
 
-    When one value fills nearly the whole column (a flag, or an amount that is zero
-    for 95% of rows), quantiles cannot split it: that value gets its own bin and the
-    quantiles are taken over the rest."""
+    Quantiles cannot split a value that repeats: with 85% zeros the lowest bin would
+    be "zero up to the 90th percentile" and hide a move from zero to non-zero. So a
+    value that holds at least one bin's worth of the training data (a flag, a zero)
+    gets a bin of its own, and quantiles share out what is left."""
     e, a = pd.Series(expected, dtype=float), pd.Series(actual, dtype=float)
-    q = np.linspace(0, 1, bins + 1)
-    edges, top = np.unique(e.dropna().quantile(q)), None
-    if len(edges) < 3 and e.notna().any():
-        top = e.mode().iloc[0]
-        edges = np.unique(e[e.notna() & (e != top)].quantile(q).dropna())
-    inner = edges[1:-1]
+    share = e.value_counts(normalize=True)                        # share of the non-missing values
+    own = share.index[share >= 1 / bins].sort_values()
+    rest = e[e.notna() & ~e.isin(own)]
+    n_rest = max(int(np.ceil(bins * (1 - share[own].sum()) - 1e-9)), 1)
+    inner = np.unique(rest.quantile(np.linspace(0, 1, n_rest + 1)[1:-1])) if len(rest) else np.array([])
 
     def shares(x):
-        v, counts = x.dropna(), [x.isna().sum()]
-        if top is not None:
-            counts.append((v == top).sum())
-            v = v[v != top]
-        counts.extend(np.bincount(np.searchsorted(inner, v, side="right"), minlength=len(inner) + 1))
+        v = x[x.notna() & ~x.isin(own)]
+        counts = [x.isna().sum(), *((x == value).sum() for value in own),
+                  *np.bincount(np.searchsorted(inner, v, side="right"), minlength=len(inner) + 1)]
         return np.clip(np.array(counts) / len(x), 1e-4, None)
 
     pe, pa = shares(e), shares(a)
@@ -61,8 +59,8 @@ def main():
     feat["status"] = pd.cut(feat.psi_train_vs_test, [-1, 0.1, 0.25, np.inf], labels=["stable", "watch", "investigate"])
     save_table(feat.round(4), "psi_features.csv")
 
-    daily = (df.groupby("day").agg(split=("split", "first"), n=("is_fraud", "size"),
-                                   fraud_rate=("is_fraud", "mean")).reset_index())
+    daily = (df.groupby("day").agg(split=("split", lambda s: s.mode().iloc[0]),   # larger part of the day
+                                   n=("is_fraud", "size"), fraud_rate=("is_fraud", "mean")).reset_index())
     daily["score_psi_vs_train"] = [psi(train.score, df[df.day == d].score) for d in daily.day]
     save_table(daily.round(5), "psi_daily.csv")
     print(summary.to_string(index=False))
@@ -79,14 +77,21 @@ def _figure(daily):
     t.set_ylabel("Fraud rate (%)", color=ORANGE)
     t.grid(False)
     a1.set_title("Volume falls while fraud keeps coming: the fraud rate is not stable over time")
-    a2.plot(daily.day, daily.score_psi_vs_train, color=INK2, lw=1.8, marker="o", ms=3)
+    top = 1.0           # one tiny day can reach a PSI of 8 and flatten the rest: cut it off and label it
+    shown = daily.score_psi_vs_train.clip(upper=top)
+    a2.plot(daily.day, shown, color=INK2, lw=1.8, marker="o", ms=3)
+    for d, v in zip(daily.day, daily.score_psi_vs_train):
+        if v > top:
+            a2.annotate(f"{v:.1f}", (d, top), xytext=(-6, -4), textcoords="offset points", ha="right", fontsize=8,
+                        color=INK2)
+    ymax = max(0.35, shown.max() * 1.15)
+    a2.set_ylim(0, ymax)
     a2.axhspan(0.1, 0.25, color=YELLOW, alpha=0.15, label="watch (0.10-0.25)")
-    a2.axhspan(0.25, max(0.3, daily.score_psi_vs_train.max() * 1.1), color=ORANGE, alpha=0.12,
-               label="investigate (> 0.25)")
+    a2.axhspan(0.25, ymax, color=ORANGE, alpha=0.12, label="investigate (> 0.25)")
     a2.set_ylabel("Score PSI vs training")
     a2.set_xlabel("Day")
     a2.set_title("Daily score drift (PSI) against the training period")
-    a2.legend(loc="upper left")
+    a2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     for split, g in daily.groupby("split"):
         a2.axvline(g.day.min() - 0.5, color=INK2, lw=0.6, ls=":")
         a2.text(g.day.min(), a2.get_ylim()[1] * 0.9, split, fontsize=8, color=INK2)

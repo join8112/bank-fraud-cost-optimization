@@ -8,10 +8,11 @@ during fit only, never at predict time.
 """
 import numpy as np
 import pandas as pd
-from imblearn.over_sampling import SMOTE
+from imblearn.over_sampling import SMOTENC
 from imblearn.pipeline import Pipeline as ImbPipeline
 from imblearn.under_sampling import RandomUnderSampler
 from lightgbm import LGBMClassifier
+from sklearn.base import BaseEstimator
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -32,6 +33,7 @@ NUMERIC = [
 BINARY = ["is_transfer", "is_night", "orig_balance_zero", "dest_balance_zero",
           "drains_full_balance", "is_new_payee"]
 HOUR = ["hour_of_day"]
+COUNTS = [c for c in NUMERIC if c.startswith(("orig_n_", "dest_n_", "n_same_", "dest_hours_"))]
 FEATURES = NUMERIC + BINARY + HOUR
 # The dataset's author warns against the balance columns: transactions detected as
 # fraud are cancelled, so balances may carry a trace of the label. The "after"
@@ -49,9 +51,9 @@ LABELS = {
     "dest_balance_before": "Payee balance before",
     "amount_to_orig_balance": "Amount ÷ sender balance",
     "amount_vs_orig_avg": "Amount ÷ sender's 7-day average",
-    "orig_n_prev_7d": "Sender's transactions, last 7d",
-    "orig_n_prev_24h": "Sender's transactions, last 24h",
-    "orig_amount_prev_24h": "Sender's amount, last 24h",
+    "orig_n_prev_7d": "Payments sender made, last 7d",
+    "orig_n_prev_24h": "Payments sender made, last 24h",
+    "orig_amount_prev_24h": "Amount sender paid, last 24h",
     "dest_n_in_prev_7d": "Payments payee received, last 7d",
     "dest_n_in_prev_1h": "Payments payee received, last 1h",
     "dest_n_in_prev_24h": "Payments payee received, last 24h",
@@ -84,7 +86,7 @@ def _hour_cycle(x):
 def linear_preprocessor():
     return ColumnTransformer([
         ("num", Pipeline([
-            ("impute", SimpleImputer(strategy="median", add_indicator=True)),
+            ("impute", SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True)),
             ("log", FunctionTransformer(_signed_log1p)),
             ("scale", StandardScaler()),
         ]), NUMERIC),
@@ -96,6 +98,32 @@ def linear_preprocessor():
 def tree_preprocessor(cols):
     # trees need no scaling and LightGBM handles missing values natively
     return ColumnTransformer([("all", "passthrough", cols)])
+
+
+class FraudSMOTE(BaseEstimator):
+    """SMOTE for this table. Plain SMOTE interpolates everything on the raw scale: flags
+    become 0.4, and "nearest" means nearest in amount because amounts are the largest
+    numbers. Here neighbours are found on standardised columns, flags and the hour are
+    taken from the neighbours instead of averaged (SMOTENC), and counts are rounded.
+    Works on the original scale in and out, so the model and SHAP see real units."""
+
+    def __init__(self, columns, sampling_strategy=0.2, random_state=SEED):
+        self.columns, self.sampling_strategy, self.random_state = columns, sampling_strategy, random_state
+
+    def fit_resample(self, X, y):
+        X, cols = np.asarray(X, dtype=float), list(self.columns)
+        category = [i for i, c in enumerate(cols) if c in BINARY + HOUR]
+        number = [i for i, c in enumerate(cols) if i not in category]
+        scaler = StandardScaler().fit(X[:, number])
+        Z = X.copy()
+        Z[:, number] = scaler.transform(X[:, number])
+        Z, y = SMOTENC(category, sampling_strategy=self.sampling_strategy,
+                       random_state=self.random_state).fit_resample(Z, y)
+        new = Z[len(X):]
+        new[:, number] = scaler.inverse_transform(new[:, number])
+        count = [i for i, c in enumerate(cols) if c in COUNTS]
+        new[:, count] = np.rint(new[:, count])
+        return np.vstack([X, new]), y
 
 
 LGBM_PARAMS = dict(n_estimators=400, learning_rate=0.05, num_leaves=31, min_child_samples=50,
@@ -130,9 +158,9 @@ def build_models():
         ]), "Genuine transactions under-sampled to 20 per fraud, train only"),
         "LightGBM (under-sample + SMOTE)": (cols, ImbPipeline([
             ("prep", tree_preprocessor(cols)),
-            ("impute", SimpleImputer(strategy="median")),
+            ("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
             ("under", RandomUnderSampler(sampling_strategy=0.05, random_state=SEED)),
-            ("smote", SMOTE(sampling_strategy=0.2, random_state=SEED)),
+            ("smote", FraudSMOTE(cols, sampling_strategy=0.2)),
             ("clf", LGBMClassifier(**LGBM_PARAMS)),
         ]), "Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only"),
         NO_BALANCE: (no_balance, Pipeline([

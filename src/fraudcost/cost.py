@@ -17,7 +17,7 @@ from sklearn.isotonic import IsotonicRegression
 from .config import COSTS, MAX_FALSE_BLOCK_RATE, PROCESSED_DIR, REVIEW_CAPACITY_SHARE
 from .policy import bin_table, evaluate, optimise, outcome
 from .utils import (AQUA, BLUE, GRID, INK2, ORANGE, YELLOW, load_features, load_json,
-                    load_scores, money, save_json, save_table, savefig)
+                    load_scores, money, period_days, save_json, save_table, savefig)
 
 
 def score_edges(valid_scores):
@@ -39,72 +39,78 @@ def expected_loss_actions(p, amount, costs):
     return np.argmin(np.column_stack([c_pass, c_review, c_block]), axis=1)
 
 
-def main():
-    champ = load_json("champion.json")
-    df = load_features()[["tx_id", "split", "day", "tx_type", "amount", "is_fraud", "incident_id", "rule_action"]]
-    names = {champ["champion"]: "score", champ["baseline"]: "score_baseline",
-             champ["no_balance_reference"]: "score_no_balance"}
-    df = df.merge(load_scores()[["tx_id", *names]].rename(columns=names), on="tx_id")
-    v, t = df[df.split == "valid"], df[df.split == "test"]
-
+def champion_policies(v, t):
+    """Choose every threshold of the champion on validation `v`, apply it to test `t`.
+    Both need: step, tx_type, amount, is_fraud, incident_id, rule_action, score.
+    Returns ([(policy name, outcome, block threshold, review threshold)], thresholds, edges)."""
     edges = score_edges(v.score.to_numpy())
-    np.save(PROCESSED_DIR / "bin_edges.npy", edges)
     tab_v, tab_t = _bins(v, "score", edges), _bins(t, "score", edges)
-    cap_v, cap_t = REVIEW_CAPACITY_SHARE * len(v), REVIEW_CAPACITY_SHARE * len(t)
     thr = edges[edges > 0]
-
-    # ---- thresholds, chosen on validation ----------------------------------------
     g = dict(max_false_block_rate=MAX_FALSE_BLOCK_RATE)
+    band = dict(review=True, max_review=REVIEW_CAPACITY_SHARE * len(v))
     tb_single, _, _ = optimise(tab_v, COSTS, thr, review=False, **g)
-    tb_two, tr_two, _ = optimise(tab_v, COSTS, thr, review=True, max_review=cap_v, **g)
-    tb_lyr, tr_lyr, _ = optimise(tab_v, COSTS, thr, use_rules="block", review=True, max_review=cap_v, **g)
+    tb_two, tr_two, _ = optimise(tab_v, COSTS, thr, **band, **g)
+    tb_lyr, tr_lyr, _ = optimise(tab_v, COSTS, thr, use_rules="block", **band, **g)
     iso = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(v.score, v.is_fraud)
 
-    # baseline and no-balance models with their own cost-optimal thresholds, for a fair comparison
-    def own_threshold(col):
-        e = score_edges(v[col].to_numpy())
-        tb, _, _ = optimise(_bins(v, col, e), COSTS, e[e > 0], review=False, **g)
-        return tb, evaluate(_bins(t, col, e), COSTS, tb)
-
-    tb_base, o_base = own_threshold("score_baseline")
-    tb_nobal, o_nobal = own_threshold("score_no_balance")
-
-    # ---- apply unchanged to the test period ----------------------------------------
     naive = np.where((t.tx_type == "TRANSFER") & (t.amount > 200_000), 1, 0)
     el_act = expected_loss_actions(iso.predict(t.score), t.amount.to_numpy(), COSTS)
-
-    policies = [
+    rows = [
         ("No fraud control", evaluate(tab_t, COSTS, use_model=False), "-", "-"),
         ("Naive rule: review every TRANSFER > 200k", _row_outcome(t, naive), "-", "-"),
         ("Rules only (BLOCK + REVIEW rules)", evaluate(tab_t, COSTS, use_model=False, use_rules="all"), "-", "-"),
-        ("LogReg, block at cost-optimal threshold", o_base, tb_base, "-"),
-        ("LightGBM without balance fields, cost-optimal", o_nobal, tb_nobal, "-"),
         ("LightGBM, block at default 0.5", evaluate(tab_t, COSTS, 0.5), 0.5, "-"),
         ("LightGBM, block at cost-optimal threshold", evaluate(tab_t, COSTS, tb_single), tb_single, "-"),
         ("LightGBM, block + review band", evaluate(tab_t, COSTS, tb_two, tr_two), tb_two, tr_two),
         ("Two-layer: BLOCK rules + LightGBM zones", evaluate(tab_t, COSTS, tb_lyr, tr_lyr, use_rules="block"), tb_lyr, tr_lyr),
         ("LightGBM, expected-loss per transaction", _row_outcome(t, el_act), "amount-aware", "amount-aware"),
     ]
-    n_days = t.day.nunique()
-    rows = []
-    for name, o, tb, tr in policies:
-        rows.append({"policy": name, "block_threshold": tb, "review_threshold": tr, **o,
-                     "reviews_per_day": o["n_reviewed"] / n_days,
-                     "within_review_capacity": o["n_reviewed"] <= cap_t,
-                     "within_false_block_cap": o["false_block_rate"] <= MAX_FALSE_BLOCK_RATE})
-    pol = pd.DataFrame(rows)
+    return rows, {"block_single": tb_single, "block_two": tb_two, "review_two": tr_two,
+                  "block_layered": tb_lyr, "review_layered": tr_lyr}, edges
+
+
+def policy_table(policies, t):
+    """One row per policy, with the daily workload and whether it kept both limits."""
+    days, cap = period_days(t.step), REVIEW_CAPACITY_SHARE * len(t)
+    return pd.DataFrame([{"policy": name, "block_threshold": tb, "review_threshold": tr, **o,
+                          "reviews_per_day": o["n_reviewed"] / days,
+                          "within_review_capacity": o["n_reviewed"] <= cap,
+                          "within_false_block_cap": o["false_block_rate"] <= MAX_FALSE_BLOCK_RATE}
+                         for name, o, tb, tr in policies])
+
+
+def main():
+    champ = load_json("champion.json")
+    df = load_features()[["tx_id", "split", "step", "tx_type", "amount", "is_fraud", "incident_id", "rule_action"]]
+    names = {champ["champion"]: "score", champ["baseline"]: "score_baseline",
+             champ["no_balance_reference"]: "score_no_balance"}
+    df = df.merge(load_scores()[["tx_id", *names]].rename(columns=names), on="tx_id")
+    v, t = df[df.split == "valid"], df[df.split == "test"]
+    policies, thr, edges = champion_policies(v, t)
+    np.save(PROCESSED_DIR / "bin_edges.npy", edges)
+
+    # baseline and no-balance models with their own cost-optimal thresholds, for a fair comparison
+    def own_threshold(col):
+        e = score_edges(v[col].to_numpy())
+        tb, _, _ = optimise(_bins(v, col, e), COSTS, e[e > 0], review=False, max_false_block_rate=MAX_FALSE_BLOCK_RATE)
+        return tb, evaluate(_bins(t, col, e), COSTS, tb)
+
+    tb_base, o_base = own_threshold("score_baseline")
+    tb_nobal, o_nobal = own_threshold("score_no_balance")
+    policies[3:3] = [("LogReg, block at cost-optimal threshold", o_base, tb_base, "-"),
+                     ("LightGBM without balance fields, cost-optimal", o_nobal, tb_nobal, "-")]
+
+    pol = policy_table(policies, t)
     save_table(pol.round(5), "policy_comparison.csv")
-    save_json({"block_single": tb_single, "block_two": tb_two, "review_two": tr_two,
-               "block_layered": tb_lyr, "review_layered": tr_lyr, "baseline_block": tb_base, "no_balance_block": tb_nobal,
+    save_json({**thr, "baseline_block": tb_base, "no_balance_block": tb_nobal,
                "review_capacity_share": REVIEW_CAPACITY_SHARE, "max_false_block_rate": MAX_FALSE_BLOCK_RATE,
-               "test_days": int(n_days),
-               "costs": COSTS}, "thresholds.json")
+               "test_days": round(period_days(t.step), 3), "costs": COSTS}, "thresholds.json")
     print(pol[["policy", "fraud_recall", "incident_recall", "amount_recall", "false_block_rate", "n_reviewed",
                "net_saving", "saving_pct"]].to_string(index=False))
 
-    _cost_curve(tab_v, thr)
+    _cost_curve(_bins(v, "score", edges), edges[edges > 0])
     _policy_figure(pol)
-    _zones_figure(t, tb_lyr, tr_lyr)
+    _zones_figure(t, thr["block_layered"], thr["review_layered"])
 
 
 def _bins(d, score, edges):

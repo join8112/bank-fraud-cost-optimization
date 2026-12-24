@@ -45,9 +45,9 @@ mule and a CASH_OUT of the same amount in the same hour: 3,993 fraud rows here, 
 
 | Policy on the test period | Fraud cases stopped | Money stopped | Genuine customers blocked | Reviews per day | Fraud cost saved |
 |---|---:|---:|---:|---:|---:|
-| Naive rule: review every TRANSFER > 200k | 64.8% | 93.4% | 0 | 3,757 | 92.8% |
+| Naive rule: review every TRANSFER > 200k | 64.8% | 93.4% | 0 | 3,952 | 92.8% |
 | **Rules only** (SQL, layer 1) | **99.7%** | **98.5%** | **0** | **7** | **98.5%** |
-| LightGBM without any balance field | 99.4% | 99.2% | 521 | 0 | 99.2% |
+| LightGBM without any balance field | 99.5% | 99.2% | 702 | 0 | 99.2% |
 | Logistic regression, cost-optimal threshold | 99.9% | 99.7% | 0 | 0 | 99.7% |
 | **LightGBM, any threshold from 0.5 to the cost optimum** | **99.9%** | **99.8%** | **0** | **0** | **99.8%** |
 
@@ -70,16 +70,16 @@ What the real data says:
   description says the balance columns should not be used for fraud detection,
   because detected frauds are cancelled. I only use balances from *before* the
   transaction, which a bank does have, but I also report a model without any of
-  them: PR-AUC falls from 1.000 to 0.764, and it still stops 99.4% of cases at the
-  price of 521 genuine customers blocked (0.13%).
+  them: PR-AUC falls from 1.000 to 0.741, and it still stops 99.5% of cases at the
+  price of 702 genuine customers blocked (0.18%).
 - **That is why there is a stress test.** The same pipeline on a deliberately
   noisier simulation (below) is where the threshold, review band and false-block
   guardrail actually matter.
 - **Monitoring catches a real shift.** Daily volume falls by about 90% after day 17
   while fraud keeps arriving, so the test fraud rate is 1.0% against 0.16% in
-  training. Over the whole test period the score looks stable (PSI 0.008), but day
-  by day its PSI passes 0.25 on six of the last seven days, and payee-activity
-  inputs move too (PSI 0.4–0.7). Both are flagged for investigation.
+  training. Over the whole test period the score looks stable (PSI 0.02), but day by
+  day it is on watch from day 22 (PSI above 0.10) and passes 0.25 on days 27 and 31.
+  Payee-activity inputs move more (PSI 0.4–0.6) and are flagged for investigation.
 
 | | |
 |---|---|
@@ -95,32 +95,40 @@ among genuine customers too. Outputs live in
 [`reports/stress_test/`](reports/stress_test/) and in the dashboard's dataset switch.
 
 Thresholds were chosen on validation under two limits: at most 1% of volume
-reviewed (about 40 a day here) and at most 0.5% of genuine customers blocked. The
-test period has 116 fraud cases worth 113M, so one case is almost a percentage
-point: read small gaps between policies with care.
+reviewed (about 45 a day here) and at most 0.5% of genuine customers blocked.
 
-| Policy on the stress-test period | Fraud cases stopped | Genuine customers blocked | Reviews per day | Fraud cost saved |
-|---|---:|---:|---:|---:|
-| Rules only (layer 1) | 92% | 0.16% | 53 (over the limit) | 96.1% |
-| LightGBM without any balance field | 95% | 0.61% (over the limit) | 0 | 96.3% |
-| LightGBM, default 0.5 threshold | 96% | 0.05% | 0 | 97.3% |
-| LightGBM, cost-optimal threshold | 98% | 0.40% | 0 | 98.3% |
-| **Two-layer: BLOCK rules + LightGBM pass / review / block** | **99%** | **0.17%** | **5** | **99.7%** |
-| LightGBM, expected loss per transaction | 99.96% | 0.44% | 43 (over the limit) | 99.6% |
+**One simulated month is not enough.** Its test period has only about 118 fraud cases,
+and a few large ones decide which policy looks best. So `make stress-seeds` repeats
+everything, from the raw log to the thresholds, on 20 simulated months:
 
-- **Rules and model cover for each other.** What fraud still costs falls from 4.4M
-  with rules only and 2.0M with the model's own best threshold to 0.3M with both,
-  inside both limits.
-- **The default 0.5 threshold is not a decision.** It leaves 3.1M of cost on the
-  table, ten times the two-layer defence.
-- **What holds on validation drifts in production.** The single cost-optimal
-  threshold missed no fraud and blocked 0.16% of genuine customers on validation;
-  on test it misses two cases and blocks 0.40%, close to the limit. The lesson for a
-  bank: re-check threshold limits on live data, not only once.
-- **A leaky model looks better**: post-settlement balances lift PR-AUC from 0.91
-  to 0.95, and that model is excluded.
+| Policy | Fraud cost saved, mean (worst month) | Cost left, mean | Genuine customers blocked | Reviews per day | Months within both limits | Months cheapest |
+|---|---:|---:|---:|---:|---:|---:|
+| Naive rule: review every TRANSFER > 200k | 91.7% (90.3%) | 11.9M | 0% | 656 | 0 of 20 | 0 |
+| Rules only (BLOCK + REVIEW) | 90.1% (79.4%) | 14.5M | 0.21% | 58 | 0 of 20 | 0 |
+| LightGBM, default 0.5 threshold | 97.3% (93.1%) | 4.0M | 0.07% | 0 | 20 of 20 | 0 |
+| LightGBM, cost-optimal threshold | 99.0% (94.9%) | 1.6M | 0.45% | 0 | 12 of 20 | 2 |
+| **LightGBM, block + review band** | 99.3% (95.1%) | 1.1M | 0.18% | 20 | **18 of 20** | **8** |
+| **Two-layer: BLOCK rules + LightGBM zones** | 99.2% (95.0%) | 1.3M | 0.31% | 13 | 16 of 20 | 7 |
+| LightGBM, expected loss per transaction | **99.5% (98.9%)** | **0.7M** | 0.56% | 76 | 2 of 20 | 3 |
 
-![Stress-test cost curve](reports/stress_test/figures/07_cost_curve.png)
+- **The model beats rules on their own every time.** Every cost-based use of the score
+  costs less than rules only in all 20 months, and even the arbitrary 0.5 threshold
+  does in 19.
+- **Choosing the threshold by cost pays.** It costs less than 0.5 in 16 of 20 months;
+  with a review band or the BLOCK rules added, in 18 and 19.
+- **A second line of defence helps, but which one is a tie.** Adding the BLOCK rules
+  beats the single threshold in 16 months and a review band does in 13; against each
+  other they split 9 to 11.
+- **Limits met on validation do not hold by themselves.** The single threshold blocks
+  too many genuine customers in 8 of 20 months. A bank has to re-check its limits on
+  live data.
+- **Amount-aware decisions are the safest on money and the hardest to staff.** Expected
+  loss per transaction has the best worst month, but keeps both limits in only 2.
+
+![Twenty simulated months](reports/stress_test/figures/13_seed_stability.png)
+
+The figures, SHAP cases and dashboard view of the stress test show one of these months
+(seed 42).
 
 Full write-ups (real data and stress test): [01 data and EDA](reports/01_data_and_eda.md) ·
 [02 models](reports/02_models.md) · [03 cost and two-layer defence](reports/03_cost_and_defence.md) ·
@@ -132,9 +140,9 @@ Full write-ups (real data and stress test): [01 data and EDA](reports/01_data_an
    then account behaviour with window functions that only look backwards on an
    event clock (`step`, then file order): sender and payee activity in the last
    1h / 24h / 7d (whole clock hours, as in the log), amount against the sender's
-   7-day average, "payee received
-   nothing in 7 days", "moves the whole balance", "a transfer of the same amount
-   in the last hour". Tests cut the log in half to check that no earlier feature
+   7-day average, "payee received nothing in 7 days", "moves the whole balance",
+   "a transfer of the same amount in the last hour". Deposits (CASH_IN) move money
+   the other way, so they do not count as paid or received. Tests cut the log in half to check that no earlier feature
    changes, and check that each window reaches exactly as far back as it says
    (`tests/test_pipeline.py`).
 2. **Rules** (`sql/rules/03_rule_engine.sql`): four transparent rules, two of them
@@ -142,12 +150,12 @@ Full write-ups (real data and stress test): [01 data and EDA](reports/01_data_an
 3. **Models** (`src/fraudcost/train_evaluate.py`): logistic regression baseline and
    LightGBM with no weighting, class weights, under-sampling and under-sampling +
    SMOTE, plus two reference models that never compete: one without balance fields
-   and one with leaky post-settlement fields. Every learned step sits inside a scikit-learn / imbalanced-learn
-   Pipeline fitted on the training period only. Metrics: PR-AUC, recall and
+   and one with leaky post-settlement fields. Every learned step sits inside a
+   scikit-learn / imbalanced-learn Pipeline fitted on the training period only. Metrics: PR-AUC, recall and
    precision at the top 0.5% / 1%; accuracy is never reported.
 4. **Cost matrix and thresholds** (`src/fraudcost/cost.py`, `policy.py`): missed
-   fraud costs its amount, once per case, a wrongly blocked customer 2,000 (call-centre time plus
-   churn risk), a manual review 150, analysts stop 95% of reviewed fraud. Block
+   fraud costs its amount, once per case, a wrongly blocked customer 2,000
+   (call-centre time plus churn risk), a manual review 150, analysts stop 95% of reviewed fraud. Block
    and review thresholds are grid-searched on validation under a review capacity
    (1% of volume) and a false-block cap (0.5% of genuine customers), then applied
    unchanged to test. An amount-aware variant (calibrated probability × amount)
@@ -156,8 +164,11 @@ Full write-ups (real data and stress test): [01 data and EDA](reports/01_data_an
    for every blocked transaction (the rule for a rule block, the top SHAP feature
    for a model block), and three single cases: fraud the rules missed but the model
    caught, the worst false alarm, and the fraud that got away.
-6. **Monitoring** (`monitor.py`): PSI of the score and every input, daily.
-7. **Dashboard** (`dashboard/app.py`): sliders for the thresholds and every cost
+6. **Repeated stress test** (`stress_seeds.py`): the whole simulation on 20 random
+   months, to see which conclusions are more than luck.
+7. **Monitoring** (`monitor.py`): PSI of the score daily and of every input over the
+   test period.
+8. **Dashboard** (`dashboard/app.py`): sliders for the thresholds and every cost
    assumption, and a switch between the real data and the stress test; it reads
    aggregated score-bin counts and the report tables.
 
@@ -219,6 +230,7 @@ src/fraudcost/
   train_evaluate.py    baseline vs LightGBM, imbalance strategies, leakage check
   policy.py            cost matrix (one loss per case), pass / review / block policy, threshold search
   cost.py              thresholds on validation, policies compared on test
+  stress_seeds.py      the stress test repeated on 20 simulated months
   explainability.py    SHAP global, reason codes, single transactions
   monitor.py           PSI of score and inputs, daily
   export_dashboard.py  aggregated dashboard inputs
@@ -239,6 +251,7 @@ Requirements: Python 3.11+. `make setup` installs the exact versions in
 make setup        # pip install
 make stress-test  # simulator -> SQL -> EDA -> models -> cost -> SHAP -> PSI -> dashboard data,
                   # written to reports/stress_test (~2 min, no Kaggle account needed)
+make stress-seeds # the same on 20 simulated months (~2 min on 4 cores, after stress-test)
 make test         # unit tests incl. the no-future-leakage check
 make app          # Streamlit dashboard
 ```

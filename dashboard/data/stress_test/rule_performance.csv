@@ -1,25 +1,25 @@
 split,rule_name,n_hits,n_fraud_hit,precision,recall,incident_recall,amount_recall,precision_rank
-test,Action = BLOCK,212.0,156.0,0.7358,0.6903,0.9224,0.9632,2
+test,Action = BLOCK,231.0,156.0,0.6753,0.6903,0.9224,0.9632,2
 test,Action = BLOCK or REVIEW,692.0,159.0,0.2298,0.7035,0.9224,0.9632,5
-test,R1 drain to new payee,141.0,85.0,0.6028,0.3761,0.7328,0.7066,3
+test,R1 drain to new payee,160.0,85.0,0.5313,0.3761,0.7328,0.7066,3
 test,R2 matched cash-out,71.0,71.0,1.0,0.3142,0.6121,0.6331,1
 test,R3 large night transfer,109.0,5.0,0.0459,0.0221,0.0431,0.1116,6
 test,R4 drains balance,593.0,159.0,0.2681,0.7035,0.9224,0.9632,4
-train,Action = BLOCK,260.0,168.0,0.6462,0.6774,0.9141,0.8384,2
+train,Action = BLOCK,278.0,168.0,0.6043,0.6774,0.9141,0.8384,2
 train,Action = BLOCK or REVIEW,1730.0,175.0,0.1012,0.7056,0.9141,0.8384,5
-train,R1 drain to new payee,184.0,92.0,0.5,0.371,0.7188,0.6699,3
+train,R1 drain to new payee,202.0,92.0,0.4554,0.371,0.7188,0.6699,3
 train,R2 matched cash-out,76.0,76.0,1.0,0.3065,0.5938,0.4696,1
 train,R3 large night transfer,278.0,9.0,0.0324,0.0363,0.0703,0.125,6
 train,R4 drains balance,1463.0,171.0,0.1169,0.6895,0.9141,0.8384,4
-valid,Action = BLOCK,166.0,127.0,0.7651,0.6902,0.9072,0.972,2
+valid,Action = BLOCK,179.0,127.0,0.7095,0.6902,0.9072,0.972,2
 valid,Action = BLOCK or REVIEW,708.0,131.0,0.185,0.712,0.9175,0.9736,5
-valid,R1 drain to new payee,109.0,70.0,0.6422,0.3804,0.7216,0.85,3
+valid,R1 drain to new payee,122.0,70.0,0.5738,0.3804,0.7216,0.85,3
 valid,R2 matched cash-out,57.0,57.0,1.0,0.3098,0.5876,0.5709,1
 valid,R3 large night transfer,123.0,4.0,0.0325,0.0217,0.0412,0.0973,6
 valid,R4 drains balance,593.0,131.0,0.2209,0.712,0.9175,0.9736,4
-warmup,Action = BLOCK,284.0,143.0,0.5035,0.6942,0.8532,0.8775,2
+warmup,Action = BLOCK,312.0,143.0,0.4583,0.6942,0.8532,0.8775,2
 warmup,Action = BLOCK or REVIEW,1300.0,146.0,0.1123,0.7087,0.8716,0.965,5
-warmup,R1 drain to new payee,224.0,83.0,0.3705,0.4029,0.7615,0.8107,3
+warmup,R1 drain to new payee,252.0,83.0,0.3294,0.4029,0.7615,0.8107,3
 warmup,R2 matched cash-out,60.0,60.0,1.0,0.2913,0.5505,0.557,1
 warmup,R3 large night transfer,221.0,11.0,0.0498,0.0534,0.1009,0.2754,6
 warmup,R4 drains balance,1091.0,144.0,0.132,0.699,0.8624,0.8896,4

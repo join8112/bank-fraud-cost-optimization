@@ -32,9 +32,9 @@ assumptions are sliders in the dashboard.
 
 | Policy | Cases stopped | Money stopped | Genuine blocked | Reviews / day | Cost saved |
 |---|---:|---:|---:|---:|---:|
-| Naive rule: review every TRANSFER > 200k | 64.8% | 93.4% | 0 | 3,757 | 92.8% |
+| Naive rule: review every TRANSFER > 200k | 64.8% | 93.4% | 0 | 3,952 | 92.8% |
 | Rules only (BLOCK + REVIEW) | 99.7% | 98.5% | 0 | 7 | 98.5% |
-| LightGBM without balance fields, cost-optimal block | 99.4% | 99.2% | 521 | 0 | 99.2% |
+| LightGBM without balance fields, cost-optimal block | 99.5% | 99.2% | 702 | 0 | 99.2% |
 | Logistic regression, cost-optimal block | 99.9% | 99.7% | 0 | 0 | 99.7% |
 | LightGBM, block at 0.5, at the cost optimum, two-layer or expected loss | 99.9% | 99.8% | 0 | 0 | 99.8% |
 
@@ -62,45 +62,76 @@ assumptions are sliders in the dashboard.
   data the threshold choice cannot be shown; the stress test shows it.
 - **Without balance fields the result survives, at a price.** The dataset's
   description warns against the balance columns (02). A model without them still
-  stops 99.4% of cases but blocks 521 genuine customers.
+  stops 99.5% of cases but blocks 702 genuine customers.
 
 ![Cost curve](figures/07_cost_curve.png)
 
-## Stress test: where the threshold matters (`stress_test/tables/policy_comparison.csv`)
+## Stress test: where the threshold matters
 
-The test period has 116 fraud cases worth 113M. One case is almost a percentage
-point, so small gaps between policies are not a ranking.
+One simulated month has about 118 fraud cases in its test period (105–137), worth
+about 145M, and one missed transfer can be worth millions. One month therefore cannot
+rank policies. `make stress-seeds` draws 20 months with different random seeds and repeats
+the whole procedure on each: features and rules, model fitted on train, thresholds
+chosen on validation, everything scored on test (`stress_test/tables/seed_summary.csv`,
+every month in `seed_policies.csv`).
+
+| Policy | Fraud cost saved, mean (worst month) | Cost left, mean | Genuine customers blocked | Reviews per day | Months within both limits | Months cheapest |
+|---|---:|---:|---:|---:|---:|---:|
+| Naive rule: review every TRANSFER > 200k | 91.7% (90.3%) | 11.9M | 0% | 656 | 0 of 20 | 0 |
+| Rules only (BLOCK + REVIEW) | 90.1% (79.4%) | 14.5M | 0.21% | 58 | 0 of 20 | 0 |
+| LightGBM, default 0.5 threshold | 97.3% (93.1%) | 4.0M | 0.07% | 0 | 20 of 20 | 0 |
+| LightGBM, cost-optimal threshold | 99.0% (94.9%) | 1.6M | 0.45% | 0 | 12 of 20 | 2 |
+| **LightGBM, block + review band** | 99.3% (95.1%) | 1.1M | 0.18% | 20 | **18 of 20** | **8** |
+| **Two-layer: BLOCK rules + LightGBM zones** | 99.2% (95.0%) | 1.3M | 0.31% | 13 | 16 of 20 | 7 |
+| LightGBM, expected loss per transaction | **99.5% (98.9%)** | **0.7M** | 0.56% | 76 | 2 of 20 | 3 |
+
+![Twenty simulated months](stress_test/figures/13_seed_stability.png)
+
+1. **Rules alone are the weak option.** Every cost-based policy built on the model is
+   cheaper than rules only in all 20 months. The rules miss every fraud that does not
+   empty the account, and one of those can cost millions.
+2. **The default 0.5 threshold is arbitrary.** It keeps both limits but leaves 4.0M on
+   average. The cost-optimal threshold is cheaper in 16 of 20 months, and the two-layer
+   defence in 19. How much cheaper varies a lot: 1 to 28 times, median 5.
+3. **A second line of defence helps; which one is open.** Against the single threshold
+   the two-layer defence wins 16 months and the review band 13. Against each other they
+   split 9 to 11, so the choice should rest on other grounds: rules are easier to explain
+   to a customer, a review band blocks fewer genuine ones (0.18% against 0.31%).
+4. **What holds on validation drifts on test.** Every threshold met both limits on
+   validation. On test the single threshold breaks the false-block limit in 8 of 20
+   months, the two-layer defence breaks one of the limits in 4 and the review band in 2.
+   A bank would re-check these numbers on live data every week.
+5. **Amount matters.** Blocking when calibrated probability × amount exceeds the cost of
+   a false block has the lowest average cost (0.7M) and by far the best worst month
+   (1.3M; the others reach 7M or more), because a 5M transfer deserves scrutiny at a much
+   lower score than a 5k one. It pays with 76 reviews a day against a capacity of about
+   45, and keeps both limits in only 2 months.
+
+**Why the bad months happen.** The thresholds rest on few cases. In the month shown
+below, only 9 of the 97 validation cases get past the BLOCK rules, so the two-layer
+thresholds are fitted to 9 cases. Choosing thresholds over several validation periods
+is the first thing I would add with more data.
+
+An earlier version of this report used one month and concluded that the two-layer
+defence was clearly the cheapest. The repeat does not support that.
+
+### One month in detail (seed 42, `stress_test/tables/policy_comparison.csv`)
+
+116 fraud cases worth 113M; this is also the month in the dashboard.
 
 | Policy | Cases stopped | Money stopped | Genuine blocked | Reviews / day | Cost saved |
 |---|---:|---:|---:|---:|---:|
-| Naive rule: review every TRANSFER > 200k | 70% | 92% | 0% | 571 | 90.6% |
-| Rules only (BLOCK + REVIEW) | 92% | 96% | 0.16% | 53 | 96.1% |
-| Logistic regression, cost-optimal block | 99% | 99.9% | 0.42% | 0 | 99.6% |
-| LightGBM without balance fields, cost-optimal block | 95% | 97% | 0.61% | 0 | 96.3% |
-| LightGBM, block at default 0.5 | 96% | 97% | 0.05% | 0 | 97.3% |
-| LightGBM, cost-optimal block | 98% | 98.5% | 0.40% | 0 | 98.3% |
-| LightGBM, block + review band | 98% | 98.5% | 0.10% | 15 | 98.4% |
-| **Two-layer: BLOCK rules + LightGBM zones** | **99%** | **99.9%** | **0.17%** | **5** | **99.7%** |
-| LightGBM, expected loss per transaction | 99.96% | 99.99% | 0.44% | 43 | 99.6% |
+| Naive rule: review every TRANSFER > 200k | 70% | 92% | 0% | 639 | 90.6% |
+| Rules only (BLOCK + REVIEW) | 92% | 96% | 0.21% | 57 | 96.0% |
+| Logistic regression, cost-optimal block | 99% | 99.9% | 0.41% | 0 | 99.6% |
+| LightGBM without balance fields, cost-optimal block | 95% | 97% | 0.69% | 0 | 96.2% |
+| LightGBM, block at default 0.5 | 96% | 97% | 0.03% | 0 | 97.3% |
+| LightGBM, cost-optimal block | 99% | 99.9% | 0.53% | 0 | 99.5% |
+| LightGBM, block + review band | 99% | 99.8% | 0.14% | 20 | 99.7% |
+| Two-layer: BLOCK rules + LightGBM zones | 99% | 99.9% | 0.28% | 0 | 99.7% |
+| LightGBM, expected loss per transaction | 99% | 99.9% | 0.46% | 65 | 99.4% |
 
 ![Stress cost curve](stress_test/figures/07_cost_curve.png)
-
-1. **The default 0.5 threshold is arbitrary.** It leaves 3.1M of fraud cost, against
-   0.3M for the two-layer defence.
-2. **Rules and model complement each other.** Rules only leave 4.4M, the model with
-   its own best threshold 2.0M, both together 0.3M with 5 reviews a day and 0.17% of
-   genuine customers blocked.
-3. **What holds on validation drifts on test.** On validation the single
-   cost-optimal threshold missed no case and blocked 0.16% of genuine customers. On
-   test, with more fraud and different payee behaviour, it misses two cases and
-   blocks 0.40%, close to the 0.5% limit. The expected-loss policy needs 43 reviews
-   a day against a capacity of about 40. A bank would re-check these numbers on live
-   data every week, which is what the monitoring step is for.
-4. **Amount matters.** Blocking when calibrated probability × amount exceeds the
-   cost of a false block stops the most money (99.99%), because a 5M transfer
-   deserves scrutiny at a much lower score than a 5k one. It pays for that with more
-   reviews and more genuine customers blocked.
-
 ![Zones](stress_test/figures/09_decision_zones.png)
 
 ## Why was it stopped? (SHAP, real data)
@@ -111,25 +142,26 @@ point, so small gaps between policies are not a ranking.
 Every blocked transaction gets a reason. The rules act first, so on the real data
 97.5% of blocks are explained by a rule (R2 50%, R1 48%); the other 2.5% are model
 blocks whose top SHAP reason is "amount" (`tables/top_block_reasons.csv`). In the
-stress test the model explains 18% of blocks. The three single cases:
+stress test the model explains 24% of blocks. The three single cases:
 
 - **Caught by the model, no rule blocks any leg:** a TRANSFER of exactly 10,000,000
   from an account holding 10.40M to a payee with a zero balance.
-- **Worst false alarm:** a genuine CASH_OUT of 50,787 from an account with a zero
-  balance to a payee with a zero balance. Its score is only 0.042, so it was not
+- **Worst false alarm:** a genuine CASH_OUT of 249,762 from an account with a zero
+  balance to a payee with a zero balance. Its score is only 0.026, so it was not
   blocked: no genuine customer was.
 - **Got through both layers:** a TRANSFER of 7,316,255 from an account holding
   17,316,255, exactly what is left after a 10,000,000 transfer. It moves 42% of the
-  recorded balance and scores 0.002.
+  recorded balance and scores 0.001.
 
 ## Monitoring (real data)
 
 ![Monitoring](figures/12_monitoring.png)
 
-Over the whole test period the score looks stable (PSI train vs test 0.008), even
+Over the whole test period the score looks stable (PSI train vs test 0.02), even
 though volume falls by about 90% and the fraud rate rises from 0.16% to 1.0%. That
-average hides the end of the month: daily score PSI passes 0.25 on six of the last
-seven days, when fraud is a larger share of a much smaller day. Payee-activity inputs
-drift as well (payments received in 7 days PSI 0.68, hours since last received 0.63)
-because there are fewer transactions to count. In production both would trigger a
+average hides the end of the month, when fraud is a larger share of a much smaller day:
+daily score PSI is above 0.10 (watch) from day 22 and passes 0.25 on day 27 and on day
+31, which holds only 269 transactions, all fraud. Payee-activity inputs drift more
+(hours since last received PSI 0.58, payments received in 7 days 0.57) because there
+are fewer transactions to count. In production both would trigger a
 check of whether the review volume and thresholds still fit.

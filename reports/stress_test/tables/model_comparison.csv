@@ -1,15 +1,15 @@
 model,split,description,fit_seconds,pr_auc,roc_auc,base_rate,recall_top0.5pct,precision_top0.5pct,amount_recall_top0.5pct,recall_top1pct,precision_top1pct,amount_recall_top1pct
-LogReg (balanced),valid,"Baseline: logistic regression, log-scaled features, class weights",2.3,0.8834,0.9994,0.0051,0.8315,0.8547,0.8966,0.9783,0.5014,0.9973
-LogReg (balanced),test,"Baseline: logistic regression, log-scaled features, class weights",2.3,0.8993,0.9985,0.0063,0.7212,0.9106,0.752,0.9159,0.5782,0.9111
-LightGBM (no weighting),valid,"Gradient boosting, raw class balance",1.8,0.9556,0.9997,0.0051,0.8533,0.8771,0.9288,0.9946,0.5097,0.9985
-LightGBM (no weighting),test,"Gradient boosting, raw class balance",1.8,0.9132,0.9986,0.0063,0.7168,0.905,0.7469,0.9336,0.5894,0.9134
-LightGBM (class weight),valid,"Gradient boosting, fraud up-weighted to balance the classes",1.8,0.9505,0.9997,0.0051,0.8533,0.8771,0.942,0.9891,0.507,0.9972
-LightGBM (class weight),test,"Gradient boosting, fraud up-weighted to balance the classes",1.8,0.9069,0.9981,0.0063,0.7212,0.9106,0.7766,0.9292,0.5866,0.9114
-LightGBM (under-sample 1:20),valid,"Genuine transactions under-sampled to 20 per fraud, train only",0.2,0.92,0.9997,0.0051,0.8478,0.8715,0.9132,0.9946,0.5097,0.997
-LightGBM (under-sample 1:20),test,"Genuine transactions under-sampled to 20 per fraud, train only",0.2,0.8858,0.9992,0.0063,0.7168,0.905,0.7844,0.9602,0.6061,0.9662
-LightGBM (under-sample + SMOTE),valid,"Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only",0.4,0.9118,0.9996,0.0051,0.8587,0.8827,0.9298,1.0,0.5125,1.0
-LightGBM (under-sample + SMOTE),test,"Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only",0.4,0.8721,0.9992,0.0063,0.7124,0.8994,0.7875,0.969,0.6117,0.9678
-LightGBM (no balance fields),valid,Reference only: no feature built on an account balance,1.7,0.6215,0.9911,0.0051,0.538,0.5531,0.5478,0.6196,0.3175,0.6137
-LightGBM (no balance fields),test,Reference only: no feature built on an account balance,1.7,0.6086,0.9836,0.0063,0.5133,0.648,0.4996,0.5841,0.3687,0.5868
-LightGBM + post-settlement fields (LEAKY),valid,Reference only: uses balances recorded after the transaction settled,1.8,0.9685,0.9998,0.0051,0.8967,0.9218,0.8758,0.9891,0.507,0.991
-LightGBM + post-settlement fields (LEAKY),test,Reference only: uses balances recorded after the transaction settled,1.8,0.9453,0.9994,0.0063,0.7655,0.9665,0.7384,0.9602,0.6061,0.9653
+LogReg (balanced),valid,"Baseline: logistic regression, log-scaled features, class weights",2.2,0.8427,0.9977,0.0051,0.8098,0.8324,0.879,0.962,0.493,0.9769
+LogReg (balanced),test,"Baseline: logistic regression, log-scaled features, class weights",2.2,0.8721,0.997,0.0063,0.6991,0.8827,0.7321,0.8982,0.567,0.8915
+LightGBM (no weighting),valid,"Gradient boosting, raw class balance",2.1,0.9308,0.9996,0.0051,0.8315,0.8547,0.9231,0.9946,0.5097,0.9985
+LightGBM (no weighting),test,"Gradient boosting, raw class balance",2.1,0.8942,0.9979,0.0063,0.7212,0.9106,0.7611,0.9115,0.5754,0.9049
+LightGBM (class weight),valid,"Gradient boosting, fraud up-weighted to balance the classes",1.8,0.9229,0.9994,0.0051,0.8261,0.8492,0.9124,0.9891,0.507,0.9955
+LightGBM (class weight),test,"Gradient boosting, fraud up-weighted to balance the classes",1.8,0.8922,0.9968,0.0063,0.7301,0.9218,0.7761,0.9248,0.5838,0.9034
+LightGBM (under-sample 1:20),valid,"Genuine transactions under-sampled to 20 per fraud, train only",0.2,0.8904,0.9994,0.0051,0.8207,0.8436,0.9066,0.9837,0.5042,0.9951
+LightGBM (under-sample 1:20),test,"Genuine transactions under-sampled to 20 per fraud, train only",0.2,0.8642,0.9989,0.0063,0.7124,0.8994,0.7953,0.9558,0.6034,0.9601
+LightGBM (under-sample + SMOTE),valid,"Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only",0.7,0.8645,0.9994,0.0051,0.7989,0.8212,0.9216,0.9946,0.5097,0.9985
+LightGBM (under-sample + SMOTE),test,"Under-sample to 1:20, then SMOTE synthetic fraud to 1:5, train only",0.7,0.8289,0.9988,0.0063,0.6903,0.8715,0.7616,0.9336,0.5894,0.9539
+LightGBM (no balance fields),valid,Reference only: no feature built on an account balance,1.8,0.5993,0.9882,0.0051,0.5163,0.5307,0.5235,0.5815,0.2981,0.6076
+LightGBM (no balance fields),test,Reference only: no feature built on an account balance,1.8,0.5832,0.9784,0.0063,0.5133,0.648,0.5093,0.5531,0.3492,0.5601
+LightGBM + post-settlement fields (LEAKY),valid,Reference only: uses balances recorded after the transaction settled,1.8,0.9572,0.9996,0.0051,0.8804,0.905,0.8639,0.9837,0.5042,0.9903
+LightGBM + post-settlement fields (LEAKY),test,Reference only: uses balances recorded after the transaction settled,1.8,0.9427,0.9994,0.0063,0.7655,0.9665,0.7372,0.9558,0.6034,0.9586

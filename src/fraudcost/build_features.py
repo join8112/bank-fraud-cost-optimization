@@ -6,7 +6,7 @@ Picks the real Kaggle file (PS_*.csv) in data/raw when it is there, otherwise th
 simulator's PS_simulated_log.csv; FRAUD_SOURCE=kaggle or =simulated insists on one. Writes:
     data/fraud.duckdb                     the warehouse (git-ignored)
     data/processed/features.parquet       model table (git-ignored)
-    reports/tables/{dq_summary,split_summary,rule_performance}.csv
+    reports/tables/{dq_summary,dq_balance_direction,split_summary,rule_performance}.csv
     reports/tables/data_source.json
 """
 import json
@@ -37,12 +37,13 @@ def find_raw_file(raw_dir=RAW_DIR, source=RAW_SOURCE):
     raise SystemExit(f"No {wanted} in {raw_dir}. Run `make data` (Kaggle) or `make simulate` first.")
 
 
-def run_sql(con, name):
+def run_sql(con, name, quiet=False):
     sql = (SQL_DIR / name).read_text()
     sql = sql.replace("{train_share}", str(SPLIT_SHARES[0])).replace("{valid_share}", str(SPLIT_SHARES[1]))
     t0 = time.time()
     con.execute(sql)
-    print(f"  {name:<32} {time.time() - t0:6.1f}s")
+    if not quiet:
+        print(f"  {name:<32} {time.time() - t0:6.1f}s")
 
 
 def main():
@@ -94,7 +95,7 @@ def main():
             ORDER BY f.tx_id
         ) TO '{(PROCESSED_DIR / "features.parquet").as_posix()}' (FORMAT parquet)
     """)
-    for t in ["dq_summary", "split_summary", "rule_performance"]:
+    for t in ["dq_summary", "dq_balance_direction", "split_summary", "rule_performance"]:
         con.execute(f"SELECT * FROM {t}").df().to_csv(TABLE_DIR / f"{t}.csv", index=False)
     print(con.execute("SELECT * FROM split_summary").df().to_string(index=False))
     (TABLE_DIR / "data_source.json").write_text(json.dumps(

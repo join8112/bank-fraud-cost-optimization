@@ -1,23 +1,23 @@
 feature,label,psi_train_vs_test,status
-dest_n_in_prev_7d,"Payments payee received, last 7d",0.6787,investigate
-dest_hours_since_last_in,Hours since payee last received money,0.6275,investigate
-dest_n_in_prev_24h,"Payments payee received, last 24h",0.5945,investigate
-dest_amount_in_prev_24h,"Amount payee received, last 24h",0.4081,investigate
-is_new_payee,Payee received nothing in 7 days,0.1687,watch
+dest_hours_since_last_in,Hours since payee last received money,0.5782,investigate
+dest_n_in_prev_7d,"Payments payee received, last 7d",0.569,investigate
+dest_n_in_prev_24h,"Payments payee received, last 24h",0.4588,investigate
+dest_amount_in_prev_24h,"Amount payee received, last 24h",0.3907,investigate
+is_new_payee,Payee received nothing in 7 days,0.1828,watch
+dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.103,watch
 hour_of_day,Hour of day,0.1012,watch
-dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0974,stable
-dest_n_in_prev_1h,"Payments payee received, last 1h",0.0694,stable
+dest_n_in_prev_1h,"Payments payee received, last 1h",0.0517,stable
 drains_full_balance,Moves the whole balance,0.0159,stable
-n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0078,stable
 amount_to_orig_balance,Amount ÷ sender balance,0.0048,stable
 is_night,Between 0 and 6 am,0.0041,stable
-dest_balance_before,Payee balance before,0.0035,stable
+dest_balance_before,Payee balance before,0.0039,stable
+orig_balance_before,Sender balance before,0.0037,stable
 orig_balance_zero,Sender balance is zero,0.0034,stable
-orig_balance_before,Sender balance before,0.0034,stable
+n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0018,stable
 dest_balance_zero,Payee balance is zero,0.0018,stable
 is_transfer,Is a TRANSFER (vs CASH_OUT),0.0015,stable
 amount,Amount,0.0005,stable
-orig_n_prev_7d,"Sender's transactions, last 7d",0.0001,stable
-orig_n_prev_24h,"Sender's transactions, last 24h",0.0,stable
+orig_n_prev_7d,"Payments sender made, last 7d",0.0,stable
+orig_amount_prev_24h,"Amount sender paid, last 24h",0.0,stable
+orig_n_prev_24h,"Payments sender made, last 24h",0.0,stable
 amount_vs_orig_avg,Amount ÷ sender's 7-day average,0.0,stable
-orig_amount_prev_24h,"Sender's amount, last 24h",0.0,stable

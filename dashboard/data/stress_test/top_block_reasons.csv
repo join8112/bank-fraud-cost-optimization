@@ -1,6 +1,6 @@
 layer,feature,n_blocks,share_of_blocks,label
-rule,r1_drain_to_new_payee,141,0.5465,R1: whole balance to a new payee
-rule,r2_matched_cashout,71,0.2752,R2: cash-out matching a transfer in the last hour
-model,n_same_amount_transfer_prev_1h,39,0.1512,"Same-amount transfers, last 1h"
-model,amount_to_orig_balance,5,0.0194,Amount ÷ sender balance
-model,drains_full_balance,2,0.0078,Moves the whole balance
+rule,r1_drain_to_new_payee,160,0.5298,R1: whole balance to a new payee
+rule,r2_matched_cashout,71,0.2351,R2: cash-out matching a transfer in the last hour
+model,n_same_amount_transfer_prev_1h,39,0.1291,"Same-amount transfers, last 1h"
+model,amount_to_orig_balance,26,0.0861,Amount ÷ sender balance
+model,drains_full_balance,6,0.0199,Moves the whole balance

@@ -1,0 +1,5 @@
+tx_type,n_transactions,dest_balance_rises,dest_balance_falls,orig_balance_rises,orig_balance_falls
+CASH_OUT,211257,0.9598,0.0,0.0,0.6724
+CASH_IN,131820,0.0,0.766,1.0,0.0
+TRANSFER,50524,0.9559,0.0,0.0,0.7609
+DEBIT,3644,0.9597,0.0,0.0,0.6668

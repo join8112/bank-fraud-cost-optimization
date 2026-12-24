@@ -18,7 +18,7 @@ to a mule account and then cashed out.
 | Sender accounts / payee accounts | 6,353,307 / 2,722,362 |
 | Non-positive amounts | 16 |
 | Missing accounts, negative balances, exact duplicates | 0 |
-| Payee balances that do not add up after settlement | 1,672,446 (a known PaySim artefact, see 02) |
+| Counterparty balances that do not add up after settlement | 640,410 (a known PaySim artefact, see 02) |
 | Legacy flag `isFlaggedFraud` | fires 16 times: a useless rule on its own |
 
 Almost every sender appears once, so sender history is thin; the payee side
@@ -30,6 +30,12 @@ Almost every sender appears once, so sender history is thin; the payee side
 
 **Fraud only happens in TRANSFER (4,097) and CASH_OUT (4,100)**, so those 2.77M
 transactions are scored. The other types still feed account history.
+
+**A deposit runs the other way.** For every other type the counterparty (`nameDest`)
+receives the money. For a CASH_IN its recorded balance falls in 85% of rows and rises in
+3%, while the customer's own balance rises every time (`tables/dq_balance_direction.csv`).
+So the 1.4M CASH_IN rows count neither as money a payee received nor as money a sender
+paid.
 
 **Two fraud rows are usually one theft.** Almost every fraud TRANSFER is followed by
 a fraud CASH_OUT of the same amount in the same hour; the two channels hold nearly
@@ -52,7 +58,7 @@ transfers and cash-outs are fraud, against about 0.2% in office hours.
 | Moves the whole balance | 0.15% | 98.2% | 99.9% |
 | Same-amount transfer in the last hour | 0.27% | 50.6% | 29.3% |
 | Between midnight and 6 am | 0.33% | 24.6% | 11.5% |
-| Payee received nothing in 7 days | 14.1% | 63.8% | 0.7% |
+| Payee received nothing in 7 days | 18.4% | 68.3% | 0.6% |
 
 This is how PaySim generates fraud, and it makes the real data close to
 perfectly separable (see 02 and 03).
@@ -84,8 +90,8 @@ clock hour plus the N clock hours before it.
 | Group | Features | SQL |
 |---|---|---|
 | Request | amount, balances before, amount ÷ balance, moves the whole balance, hour, night | `CASE WHEN` |
-| Sender history | transactions and amount in the last 24h / 7d, amount ÷ 7-day average | `COUNT/SUM/AVG OVER (RANGE ... PRECEDING)` |
-| Payee history | payments received in 1h / 24h / 7d, transfers received in 24h, hours since last received, new payee | windows + conditional aggregation |
+| Sender history (money paid) | payments and amount in the last 24h / 7d, amount ÷ 7-day average | `COUNT/SUM/AVG OVER (RANGE ... PRECEDING)` |
+| Payee history (money received) | payments received in 1h / 24h / 7d, transfers received in 24h, hours since last received, new payee | windows + conditional aggregation |
 | Pattern | earlier TRANSFER of the same amount in the last hour | `PARTITION BY amount` window |
 | Post-settlement (excluded) | balance mismatches after settlement | kept only for the leakage check |
 
