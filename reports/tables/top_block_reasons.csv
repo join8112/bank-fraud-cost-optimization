@@ -1,3 +1,4 @@
-feature,share_of_blocks,label
-drains_full_balance,0.9752,Moves the whole balance
-amount,0.0248,Amount
+layer,feature,n_blocks,share_of_blocks,label
+rule,r2_matched_cashout,1990,0.4986,R2: cash-out matching a transfer in the last hour
+rule,r1_drain_to_new_payee,1902,0.4766,R1: whole balance to a new payee
+model,amount,99,0.0248,Amount

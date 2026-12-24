@@ -1,25 +1,25 @@
-split,rule_name,n_hits,n_fraud_hit,precision,recall,amount_recall,precision_rank
-test,Action = BLOCK,3892.0,3892.0,1.0,0.9747,0.8423,1
-test,Action = BLOCK or REVIEW,4005.0,3917.0,0.978,0.981,0.8818,5
-test,R1 drain to new payee,1902.0,1902.0,1.0,0.4763,0.3479,1
-test,R2 matched cash-out,1990.0,1990.0,1.0,0.4984,0.4944,1
-test,R3 large night transfer,279.0,191.0,0.6846,0.0478,0.1207,6
-test,R4 drains balance,3892.0,3892.0,1.0,0.9747,0.8423,1
-train,Action = BLOCK,1738.0,1738.0,1.0,0.9819,0.8945,1
-train,Action = BLOCK or REVIEW,1944.0,1741.0,0.8956,0.9836,0.9062,5
-train,R1 drain to new payee,857.0,857.0,1.0,0.4842,0.396,1
-train,R2 matched cash-out,881.0,881.0,1.0,0.4977,0.4985,1
-train,R3 large night transfer,279.0,78.0,0.2796,0.0441,0.0977,6
-train,R4 drains balance,1740.0,1738.0,0.9989,0.9819,0.8945,4
-valid,Action = BLOCK,525.0,525.0,1.0,0.9906,0.9313,1
-valid,Action = BLOCK or REVIEW,563.0,526.0,0.9343,0.9925,0.945,5
-valid,R1 drain to new payee,260.0,260.0,1.0,0.4906,0.4313,1
-valid,R2 matched cash-out,265.0,265.0,1.0,0.5,0.5,1
-valid,R3 large night transfer,60.0,24.0,0.4,0.0453,0.1172,6
-valid,R4 drains balance,526.0,525.0,0.9981,0.9906,0.9313,4
-warmup,Action = BLOCK,1863.0,1863.0,1.0,0.9785,0.9343,1
-warmup,Action = BLOCK or REVIEW,2017.0,1864.0,0.9241,0.979,0.9384,5
-warmup,R1 drain to new payee,924.0,924.0,1.0,0.4853,0.4364,1
-warmup,R2 matched cash-out,939.0,939.0,1.0,0.4932,0.4979,1
-warmup,R3 large night transfer,215.0,63.0,0.293,0.0331,0.0788,6
-warmup,R4 drains balance,1864.0,1863.0,0.9995,0.9785,0.9343,4
+split,rule_name,n_hits,n_fraud_hit,precision,recall,incident_recall,amount_recall,precision_rank
+test,Action = BLOCK,3892.0,3892.0,1.0,0.9747,0.997,0.9852,1
+test,Action = BLOCK or REVIEW,4005.0,3917.0,0.978,0.981,0.997,0.9852,5
+test,R1 drain to new payee,1902.0,1902.0,1.0,0.4763,0.9496,0.6881,1
+test,R2 matched cash-out,1990.0,1990.0,1.0,0.4984,0.9935,0.9778,1
+test,R3 large night transfer,279.0,191.0,0.6846,0.0478,0.0954,0.2387,6
+test,R4 drains balance,3892.0,3892.0,1.0,0.9747,0.997,0.9852,1
+train,Action = BLOCK,1738.0,1738.0,1.0,0.9819,0.9944,0.9992,1
+train,Action = BLOCK or REVIEW,1944.0,1741.0,0.8956,0.9836,0.9944,0.9992,5
+train,R1 drain to new payee,857.0,857.0,1.0,0.4842,0.964,0.7896,1
+train,R2 matched cash-out,881.0,881.0,1.0,0.4977,0.991,0.9939,1
+train,R3 large night transfer,279.0,78.0,0.2796,0.0441,0.0877,0.1948,6
+train,R4 drains balance,1740.0,1738.0,0.9989,0.9819,0.9944,0.9992,4
+valid,Action = BLOCK,525.0,525.0,1.0,0.9906,1.0,1.0,1
+valid,Action = BLOCK or REVIEW,563.0,526.0,0.9343,0.9925,1.0,1.0,5
+valid,R1 drain to new payee,260.0,260.0,1.0,0.4906,0.9811,0.8625,1
+valid,R2 matched cash-out,265.0,265.0,1.0,0.5,1.0,1.0,1
+valid,R3 large night transfer,60.0,24.0,0.4,0.0453,0.0906,0.2345,6
+valid,R4 drains balance,526.0,525.0,0.9981,0.9906,1.0,1.0,4
+warmup,Action = BLOCK,1863.0,1863.0,1.0,0.9785,0.9731,0.9916,1
+warmup,Action = BLOCK or REVIEW,2017.0,1864.0,0.9241,0.979,0.9731,0.9916,5
+warmup,R1 drain to new payee,924.0,924.0,1.0,0.4853,0.9575,0.8691,1
+warmup,R2 matched cash-out,939.0,939.0,1.0,0.4932,0.9731,0.9916,1
+warmup,R3 large night transfer,215.0,63.0,0.293,0.0331,0.0653,0.157,6
+warmup,R4 drains balance,1864.0,1863.0,0.9995,0.9785,0.9731,0.9916,4

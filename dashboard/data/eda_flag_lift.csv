@@ -1,6 +1,6 @@
 flag,fraud_rate_when_true,fraud_rate_when_false,lift_vs_average,share_of_transactions,share_of_fraud
 Moves the whole balance,0.998851,2.8e-05,644.455569,0.001524,0.981921
-Same-amount transfer in the last hour,0.295229,0.000772,190.480677,0.002643,0.50339
+Same-amount transfer in the last hour,0.293443,0.000768,189.328351,0.002671,0.50565
 Between midnight and 6 am,0.114949,0.001172,74.164505,0.003321,0.246328
-Payee received nothing in 7 days,0.007012,0.000652,4.524328,0.141108,0.638418
+Payee received nothing in 7 days,0.007011,0.000653,4.523524,0.141008,0.637853
 Sender balance is zero,9e-06,0.002953,0.005927,0.476581,0.002825
