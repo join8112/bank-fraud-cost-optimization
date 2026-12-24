@@ -20,8 +20,9 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: constraints.txt
       - name: Install
-        run: pip install -r requirements.txt && pip install -e .
+        run: pip install -r requirements.txt -c constraints.txt && pip install -e .
       - name: Unit tests (incl. no-future-leakage check)
         run: make test
       - name: End-to-end on simulated data

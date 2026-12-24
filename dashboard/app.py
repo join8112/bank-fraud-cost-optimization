@@ -4,7 +4,8 @@
 
 Runs only on the aggregated files in dashboard/data (exported by
 `python -m fraudcost.export_dashboard`): score-bin counts for the test period
-and report tables. It needs no Kaggle data and no transaction rows.
+and report tables, plus three single transactions as SHAP examples. It needs no
+Kaggle data.
 dashboard/data holds the real Kaggle PaySim run; dashboard/data/stress_test the
 noisier simulation from `make stress-test`, where the trade-offs are visible.
 """
@@ -12,7 +13,6 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -71,7 +71,7 @@ if "rules" not in st.session_state:
     st.session_state.rules = True
 
 rules = st.sidebar.toggle("Layer 1: hard BLOCK rules act first", key="rules",
-                          help="R1 whole balance to a new payee, R2 cash-out matching a transfer in the last hour")
+                          help="R1 whole balance to a new payee, R2 cash-out matching a transfer in this or the last hour")
 st.sidebar.caption("Layer 2: the LightGBM score sorts everything else into pass / review / block.")
 fmt = lambda x: f"{x:.4g}"  # noqa: E731
 t_block = st.sidebar.select_slider("Block if score ≥", options=edges, key="t_block", format_func=fmt)
@@ -118,13 +118,14 @@ st.title("🛡️ Fraud defence cost simulator")
 st.markdown("Move the thresholds and cost assumptions on the left to see how many frauds are stopped, "
             "how many genuine customers are blocked, how much review work it creates and what it saves. "
             f"Test period: days {meta['first_test_day']}–{meta['last_test_day']}, {meta['n_test']:,} transfers and "
-            f"cash-outs, {meta['n_fraud_test']:,} frauds worth {money(meta['fraud_amount_test'])}.")
+            f"cash-outs, {meta['n_incidents_test']:,} fraud cases worth {money(meta['fraud_amount_test'])} "
+            f"({meta['n_fraud_test']:,} fraud rows: a transfer and the cash-out of the same money are one case).")
 if meta["data_source"] != "kaggle":
     st.info("Stress test: these numbers come from the built-in, deliberately noisier PaySim-style "
             "**simulator**, not the Kaggle data.")
 else:
     st.info("Real Kaggle PaySim data. One feature, *moves the whole balance*, separates almost all fraud, "
-            "so most thresholds give the same result. Switch to the stress test to see the trade-offs.")
+            "so most thresholds give nearly the same result. Switch to the stress test to see the trade-offs.")
 
 tab1, tab2, tab3, tab4 = st.tabs(["🎛️ Threshold simulator", "🔍 Why was it flagged?",
                                   "📊 Models & rules", "📈 Monitoring"])
@@ -133,15 +134,15 @@ with tab1:
     cur = evaluate(bins, costs, t_block, t_review, True, "block" if rules else False)
     rules_only = evaluate(bins, costs, use_model=False, use_rules="all")
     k = st.columns(5)
-    k[0].metric("Frauds stopped", f"{cur['fraud_recall']:.1%}", f"{cur['fraud_caught']:,.0f} of {meta['n_fraud_test']:,}",
-                delta_color="off")
+    k[0].metric("Fraud cases stopped", f"{cur['incident_recall']:.1%}",
+                f"{cur['incidents_stopped']:,.0f} of {meta['n_incidents_test']:,}", delta_color="off")
     k[1].metric("Fraud money stopped", f"{cur['amount_recall']:.1%}", money(cur["fraud_amount_stopped"]), delta_color="off")
     k[2].metric("Genuine customers blocked", f"{cur['false_block_rate']:.2%}", f"{cur['genuine_blocked']:,.0f} customers",
                 delta_color="off")
     k[3].metric("Manual reviews per day", f"{cur['n_reviewed'] / days:,.0f}",
                 f"capacity {cap / days:,.0f}/day", delta_color="off")
     k[4].metric("Net saving vs no control", money(cur["net_saving"]),
-                f"{money(cur['net_saving'] - rules_only['net_saving'])} more than rules alone")
+                f"{money(cur['net_saving'] - rules_only['net_saving'])} vs rules alone")
 
     left, right = st.columns([3, 2])
     with left:
@@ -179,7 +180,8 @@ with tab1:
                           margin=dict(t=50, b=10))
         st.plotly_chart(fig, width="stretch")
 
-    st.caption("Fraud reviewed is stopped at the analyst catch rate; genuine customers sent to review cost the review "
+    st.caption("A fraud case is stopped when either its transfer or its cash-out is stopped, so its money counts once. "
+               "Fraud reviewed is stopped at the analyst catch rate; genuine customers sent to review cost the review "
                "plus a complaint share of the false-block cost. All money is in the dataset's currency unit.")
     with st.expander("How the zones work"):
         st.markdown(f"""
@@ -216,8 +218,8 @@ with tab2:
 with tab3:
     st.subheader("Policies on the test period (thresholds chosen on validation)")
     pol = D["policy_comparison"]
-    show = pol[["policy", "fraud_recall", "amount_recall", "false_block_rate", "reviews_per_day", "net_saving", "saving_pct"]]
-    st.dataframe(show.style.format({"fraud_recall": "{:.1%}", "amount_recall": "{:.1%}", "false_block_rate": "{:.2%}",
+    show = pol[["policy", "incident_recall", "amount_recall", "false_block_rate", "reviews_per_day", "net_saving", "saving_pct"]]
+    st.dataframe(show.style.format({"incident_recall": "{:.1%}", "amount_recall": "{:.1%}", "false_block_rate": "{:.2%}",
                                     "reviews_per_day": "{:,.0f}", "net_saving": "{:,.0f}", "saving_pct": "{:.1%}"}),
                  hide_index=True, width="stretch")
     c1, c2 = st.columns(2)
@@ -228,7 +230,8 @@ with tab3:
         st.dataframe(mc.style.format({c: "{:.3f}" for c in mc.columns if c != "model"}), hide_index=True,
                      width="stretch")
         st.subheader("Rule layer, test period")
-        rp = D["rule_performance"].query("split == 'test'")[["rule_name", "n_hits", "precision", "recall"]]
+        rp = D["rule_performance"].query("split == 'test'")[["rule_name", "n_hits", "precision", "recall",
+                                                                "incident_recall"]]
         st.dataframe(rp, hide_index=True, width="stretch")
     with c2:
         imp = D["shap_importance"].head(12)[::-1]

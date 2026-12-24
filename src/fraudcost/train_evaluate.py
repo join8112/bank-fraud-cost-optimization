@@ -3,8 +3,8 @@
     python -m fraudcost.train_evaluate
 
 Fits every pipeline in preprocessing.build_models() on the TRAIN period only,
-picks the champion by validation PR-AUC (the leaky reference is excluded), and
-reports train-free metrics on validation and test. Writes
+picks the champion by validation PR-AUC (the two reference models are excluded), and
+reports threshold-free metrics on validation and test. Writes
     data/models/*.joblib, data/processed/scores.parquet
     reports/tables/model_comparison.csv, champion.json
     reports/figures/05_pr_curves.png, 06_leakage_check.png
@@ -13,14 +13,13 @@ import time
 
 import joblib
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 from sklearn.metrics import precision_recall_curve
 
 from .config import MODELS_DIR, PROCESSED_DIR
-from .preprocessing import build_models, xy
-from .utils import (BLUE, GRID, INK2, ORANGE, SERIES, load_features, ranking_metrics,
-                    save_json, save_table, savefig)
+from .preprocessing import NO_BALANCE, build_models, xy
+from .utils import (AQUA, BLUE, GRID, INK2, ORANGE, load_features, ranking_metrics, save_json,
+                    save_table, savefig)
 
 BASELINE = "LogReg (balanced)"
 LEAKY_TAG = "LEAKY"
@@ -54,10 +53,11 @@ def main():
     sc = pd.DataFrame(scores)
     sc.to_parquet(PROCESSED_DIR / "scores.parquet", index=False)
 
-    valid = comp[(comp.split == "valid") & ~comp.model.str.contains(LEAKY_TAG) & (comp.model != BASELINE)]
-    champion = valid.sort_values("pr_auc", ascending=False).iloc[0].model
     leaky = [m for m in comp.model.unique() if LEAKY_TAG in m][0]
+    valid = comp[(comp.split == "valid") & ~comp.model.isin([BASELINE, NO_BALANCE, leaky])]
+    champion = valid.sort_values("pr_auc", ascending=False, kind="stable").iloc[0].model
     save_json({"champion": champion, "baseline": BASELINE, "leaky_reference": leaky,
+               "no_balance_reference": NO_BALANCE,
                "champion_file": f"{_slug(champion)}.joblib"}, "champion.json")
     print(f"  champion: {champion}")
 
@@ -88,18 +88,18 @@ def _pr_figure(df, sc, champion):
 
 def _leakage_figure(comp, champion, leaky):
     t = comp[comp.split == "test"].set_index("model")
-    names = [BASELINE, champion, leaky]
+    names = [NO_BALANCE, BASELINE, champion, leaky]
     vals = [t.loc[n, "pr_auc"] for n in names]
-    fig, ax = plt.subplots(figsize=(7.5, 2.8))
-    colors = [BLUE, ORANGE, GRID]
-    bars = ax.barh(["Baseline\nlogistic regression", "Champion\nLightGBM", "LightGBM + fields recorded\nAFTER settlement (leaky)"],
-                   vals, color=colors, edgecolor=[BLUE, ORANGE, INK2], hatch=["", "", "//"])
+    fig, ax = plt.subplots(figsize=(7.5, 3.4))
+    colors = [AQUA, BLUE, ORANGE, GRID]
+    bars = ax.barh(["LightGBM without any\nbalance feature", "Baseline\nlogistic regression", "Champion\nLightGBM", "LightGBM + fields recorded\nAFTER settlement (leaky)"],
+                   vals, color=colors, edgecolor=[AQUA, BLUE, ORANGE, INK2], hatch=["", "", "", "//"])
     for b, v in zip(bars, vals):
         ax.text(v + 0.01, b.get_y() + b.get_height() / 2, f"{v:.3f}", va="center", fontsize=9)
     ax.invert_yaxis()
     ax.set_xlim(0, 1.1)
     ax.set_xlabel("PR-AUC on the test period")
-    ax.set_title("A near-perfect score is a warning sign: the leaky model reads the future")
+    ax.set_title("What the score depends on: account balances, before and after the transaction")
     savefig(fig, "06_leakage_check.png")
 
 

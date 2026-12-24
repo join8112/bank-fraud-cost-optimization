@@ -20,18 +20,28 @@ from .utils import (BLUE, INK2, ORANGE, YELLOW, load_features, load_json, load_s
 
 def psi(expected, actual, bins=10):
     """PSI with quantile bins of the expected (training) distribution.
-    Missing values get their own bin; empty bins are floored at 1e-4."""
+    Missing values get their own bin; empty bins are floored at 1e-4.
+
+    When one value fills nearly the whole column (a flag, or an amount that is zero
+    for 95% of rows), quantiles cannot split it: that value gets its own bin and the
+    quantiles are taken over the rest."""
     e, a = pd.Series(expected, dtype=float), pd.Series(actual, dtype=float)
-    edges = np.unique(np.nanquantile(e, np.linspace(0, 1, bins + 1)))
-    if len(edges) < 3:                         # (near-)constant or binary feature
-        cats = np.union1d(e.dropna().unique(), a.dropna().unique())
-        pe = np.array([(e == c).mean() for c in cats] + [e.isna().mean()])
-        pa = np.array([(a == c).mean() for c in cats] + [a.isna().mean()])
-    else:
-        edges[0], edges[-1] = -np.inf, np.inf
-        pe = np.append(np.histogram(e.dropna(), edges)[0] / len(e), e.isna().mean())
-        pa = np.append(np.histogram(a.dropna(), edges)[0] / len(a), a.isna().mean())
-    pe, pa = np.clip(pe, 1e-4, None), np.clip(pa, 1e-4, None)
+    q = np.linspace(0, 1, bins + 1)
+    edges, top = np.unique(e.dropna().quantile(q)), None
+    if len(edges) < 3 and e.notna().any():
+        top = e.mode().iloc[0]
+        edges = np.unique(e[e.notna() & (e != top)].quantile(q).dropna())
+    inner = edges[1:-1]
+
+    def shares(x):
+        v, counts = x.dropna(), [x.isna().sum()]
+        if top is not None:
+            counts.append((v == top).sum())
+            v = v[v != top]
+        counts.extend(np.bincount(np.searchsorted(inner, v, side="right"), minlength=len(inner) + 1))
+        return np.clip(np.array(counts) / len(x), 1e-4, None)
+
+    pe, pa = shares(e), shares(a)
     return float(np.sum((pa - pe) * np.log(pa / pe)))
 
 

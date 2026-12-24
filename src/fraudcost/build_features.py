@@ -3,7 +3,7 @@
     python -m fraudcost.build_features
 
 Picks the real Kaggle file (PS_*.csv) in data/raw when it is there, otherwise the
-simulator's PS_simulated_log.csv. Writes:
+simulator's PS_simulated_log.csv; FRAUD_SOURCE=kaggle or =simulated insists on one. Writes:
     data/fraud.duckdb                     the warehouse (git-ignored)
     data/processed/features.parquet       model table (git-ignored)
     reports/tables/{dq_summary,split_summary,rule_performance}.csv
@@ -14,8 +14,8 @@ import time
 
 import duckdb
 
-from .config import (DB_PATH, PROCESSED_DIR, RAW_DIR, SPLIT_SHARES, SQL_DIR,
-                     TABLE_DIR)
+from .config import (DB_PATH, KAGGLE_DATASET, PROCESSED_DIR, RAW_DIR, RAW_SOURCE, SPLIT_SHARES,
+                     SQL_DIR, TABLE_DIR)
 
 SQL_FILES = [
     "staging/01_data_cleaning.sql",
@@ -24,15 +24,17 @@ SQL_FILES = [
 ]
 
 
-def find_raw_file():
-    files = sorted(RAW_DIR.glob("*.csv"))
-    real = [f for f in files if f.name != "PS_simulated_log.csv"]
-    if real:
+def find_raw_file(raw_dir=RAW_DIR, source=RAW_SOURCE):
+    if source not in ("auto", "kaggle", "simulated"):
+        raise SystemExit(f"FRAUD_SOURCE must be auto, kaggle or simulated, not {source!r}")
+    sim = raw_dir / "PS_simulated_log.csv"
+    real = [f for f in sorted(raw_dir.glob("*.csv")) if f != sim]
+    if real and source != "simulated":
         return max(real, key=lambda f: f.stat().st_size), "kaggle"
-    sim = RAW_DIR / "PS_simulated_log.csv"
-    if sim.exists():
+    if sim.exists() and source != "kaggle":
         return sim, "simulated"
-    raise SystemExit(f"No csv in {RAW_DIR}. Run `make data` (Kaggle) or `make simulate` first.")
+    wanted = "csv" if source == "auto" else f"{source} csv"
+    raise SystemExit(f"No {wanted} in {raw_dir}. Run `make data` (Kaggle) or `make simulate` first.")
 
 
 def run_sql(con, name):
@@ -70,16 +72,20 @@ def main():
                                    FROM stg_transactions) WHERE back)                     AS steps_out_of_order,
             (SELECT SUM(is_fraud) FROM stg_transactions
               WHERE tx_type NOT IN ('TRANSFER', 'CASH_OUT'))                              AS fraud_outside_scope,
-            (SELECT COUNT(*) FROM features) - (SELECT COUNT(*) FROM rule_hits)            AS rule_rows_missing
+            (SELECT COUNT(*) FROM features) - (SELECT COUNT(*) FROM rule_hits)            AS rule_rows_missing,
+            (SELECT SUM(is_fraud) FROM features) - (SELECT COUNT(*) FROM fraud_incidents) AS fraud_without_incident,
+            -- the event clock step * 10,000,000 + tx_id only works below that many rows
+            (SELECT COUNT(*) FROM stg_transactions WHERE tx_id >= 10000000)               AS tx_id_too_large
     """).df().iloc[0].to_dict()
     print("  checks:", checks)
-    assert checks["dup_tx_id"] == 0 and checks["rule_rows_missing"] == 0, checks
+    assert all(checks[c] == 0 for c in ("dup_tx_id", "rule_rows_missing", "fraud_without_incident",
+                                        "tx_id_too_large")), checks
     if checks["steps_out_of_order"]:
         print("  warning: file is not sorted by step; event order inside an hour may be approximate")
 
     con.execute(f"""
         COPY (
-            SELECT f.*, s.split, r.rule_action,
+            SELECT f.*, s.split, r.incident_id, r.rule_action,
                    r.r1_drain_to_new_payee, r.r2_matched_cashout,
                    r.r3_large_night_transfer, r.r4_drains_balance
             FROM features f
@@ -93,7 +99,7 @@ def main():
     print(con.execute("SELECT * FROM split_summary").df().to_string(index=False))
     (TABLE_DIR / "data_source.json").write_text(json.dumps(
         {"source": source, "file": raw.name, "n_rows": int(n),
-         "kaggle_dataset": "ealaxi/paysim1" if source == "kaggle" else None}, indent=2))
+         "kaggle_dataset": KAGGLE_DATASET if source == "kaggle" else None}, indent=2))
     con.close()
 
 

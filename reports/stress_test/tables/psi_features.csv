@@ -1,18 +1,18 @@
 feature,label,psi_train_vs_test,status
-dest_n_in_prev_7d,"Payments payee received, last 7d",2.7945,investigate
+dest_n_in_prev_7d,"Payments payee received, last 7d",2.8103,investigate
 dest_hours_since_last_in,Hours since payee last received money,0.6816,investigate
-orig_n_prev_7d,"Sender's transactions, last 7d",0.5712,investigate
-amount_vs_orig_avg,Amount ÷ sender's 7-day average,0.4388,investigate
-dest_n_in_prev_24h,"Payments payee received, last 24h",0.4147,investigate
-dest_amount_in_prev_24h,"Amount payee received, last 24h",0.2804,investigate
-is_new_payee,Payee received nothing in 7 days,0.2804,investigate
-orig_n_prev_24h,"Sender's transactions, last 24h",0.0842,stable
-orig_amount_prev_24h,"Sender's amount, last 24h",0.0624,stable
-dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0454,stable
-dest_n_in_prev_1h,"Payments payee received, last 1h",0.013,stable
+orig_n_prev_7d,"Sender's transactions, last 7d",0.5735,investigate
+amount_vs_orig_avg,Amount ÷ sender's 7-day average,0.44,investigate
+dest_n_in_prev_24h,"Payments payee received, last 24h",0.4353,investigate
+dest_amount_in_prev_24h,"Amount payee received, last 24h",0.3482,investigate
+is_new_payee,Payee received nothing in 7 days,0.2757,investigate
+orig_n_prev_24h,"Sender's transactions, last 24h",0.0888,stable
+orig_amount_prev_24h,"Sender's amount, last 24h",0.0639,stable
+dest_n_transfer_in_prev_24h,"Transfers payee received, last 24h",0.0464,stable
+dest_n_in_prev_1h,"Payments payee received, last 1h",0.0375,stable
 hour_of_day,Hour of day,0.0041,stable
 is_night,Between 0 and 6 am,0.0032,stable
-n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0015,stable
+n_same_amount_transfer_prev_1h,"Same-amount transfers, last 1h",0.0017,stable
 drains_full_balance,Moves the whole balance,0.0006,stable
 amount_to_orig_balance,Amount ÷ sender balance,0.0005,stable
 orig_balance_before,Sender balance before,0.0003,stable
