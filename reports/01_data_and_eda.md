@@ -31,6 +31,12 @@ Almost every sender appears once, so sender history is thin; the payee side
 **Fraud only happens in TRANSFER (4,097) and CASH_OUT (4,100)**, so those 2.77M
 transactions are scored. The other types still feed account history.
 
+**Two fraud rows are usually one theft.** Almost every fraud TRANSFER is followed by
+a fraud CASH_OUT of the same amount in the same hour; the two channels hold nearly
+the same fraud money (6.07B and 5.99B) because it is the same money. The SQL layer
+pairs them (`fraud_incidents`): 8,197 scored fraud rows are 4,122 cases. Features,
+models and rates per type stay per transaction; money lost is counted per case (03).
+
 ![Hourly](figures/02_hourly_pattern.png)
 
 **Customers sleep, fraudsters do not.** Fraud arrives at the same pace around the
@@ -44,7 +50,7 @@ transfers and cash-outs are fraud, against about 0.2% in office hours.
 | Flag | Share of transactions | Share of fraud | Fraud rate when true |
 |---|---:|---:|---:|
 | Moves the whole balance | 0.15% | 98.2% | 99.9% |
-| Same-amount transfer in the last hour | 0.26% | 50.3% | 29.5% |
+| Same-amount transfer in the last hour | 0.27% | 50.6% | 29.3% |
 | Between midnight and 6 am | 0.33% | 24.6% | 11.5% |
 | Payee received nothing in 7 days | 14.1% | 63.8% | 0.7% |
 
@@ -60,18 +66,20 @@ about 220–320 a day throughout. A random split would hide this. The split
 follows time: days 1–7 are a warm-up used only as history, then the scored rows
 are cut at whole hours into 60% train, 20% validation, 20% test:
 
-| Split | Steps | Transactions | Frauds | Fraud rate |
-|---|---|---:|---:|---:|
-| warm-up | 1–168 | 847,796 | 1,904 | 0.22% |
-| train | 169–326 | 1,141,999 | 1,770 | 0.16% |
-| validation | 327–378 | 390,088 | 530 | 0.14% |
-| test | 379–743 | 390,510 | 3,993 | 1.02% |
+| Split | Steps | Transactions | Fraud rows | Fraud cases | Fraud rate |
+|---|---|---:|---:|---:|---:|
+| warm-up | 1–168 | 847,796 | 1,904 | 965 | 0.22% |
+| train | 169–326 | 1,141,999 | 1,770 | 889 | 0.16% |
+| validation | 327–378 | 390,088 | 530 | 265 | 0.14% |
+| test | 379–743 | 390,510 | 3,993 | 2,003 | 1.02% |
 
 ## SQL feature layer (`sql/features/02_feature_eng.sql`)
 
 Every feature only uses what the bank knows when the transaction is authorised:
 the request itself and rows strictly earlier on the event clock
 `event_t = step × 10,000,000 + file position`. Windows end at `1 PRECEDING`.
+The log only has whole hours, so "the last N hours" means earlier rows of the same
+clock hour plus the N clock hours before it.
 
 | Group | Features | SQL |
 |---|---|---|
@@ -83,9 +91,16 @@ the request itself and rows strictly earlier on the event clock
 
 A unit test (`tests/test_pipeline.py::test_features_use_only_the_past`) builds
 the features on the full log and on the log cut at step 400 and checks that every
-earlier row gets exactly the same features.
+earlier row gets exactly the same features. A second test checks that every window
+reaches the Nth hour back and no further.
 
-**Lesson learned.** The first version used "all history so far" counts. In a
+**Lessons learned.** An early version cut the windows at exactly N × 10,000,000. The
+Nth hour back has smaller file positions, so it was always just out of reach: the
+"last hour" saw only the current clock hour, and a cash-out at 14:00 did not match a
+transfer at 13:59. PaySim puts both legs in the same hour, so its results barely
+moved, but a real bank would have missed cases.
+
+The first version used "all history so far" counts. In a
 31-day extract those grow with the calendar, so the model would learn the date
 and the inputs drifted with PSI above 7. Bounded 1h / 24h / 7d windows plus the
 7-day warm-up fixed it.
