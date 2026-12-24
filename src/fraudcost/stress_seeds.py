@@ -37,7 +37,7 @@ def one_sample(seed, model, rows=600_000):
     raw = simulate(rows, seed=seed)
     raw.insert(0, "tx_id", np.arange(1, len(raw) + 1))
     con = duckdb.connect()
-    con.execute("SET threads = 1")
+    con.execute("SET threads = 1; SET enable_progress_bar = false")
     con.register("raw_df", raw)
     con.execute("CREATE TABLE raw_transactions AS SELECT * FROM raw_df")
     for f in SQL_FILES:

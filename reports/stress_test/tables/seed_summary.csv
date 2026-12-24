@@ -1,0 +1,8 @@
+policy,samples,saving_mean,saving_min,saving_max,cost_left_mean,cost_left_median,cost_left_max,false_block_rate_mean,reviews_per_day_mean,within_limits_in,cheapest_in
+Naive rule: review every TRANSFER > 200k,20,0.91741,0.90284,0.93146,11853764.28108,11827777.0595,14110733.364,0.0,655.53201,0,0
+Rules only (BLOCK + REVIEW rules),20,0.90098,0.79441,0.9836,14516363.4705,13924152.6565,36573689.8895,0.00214,58.17377,0,0
+"LightGBM, block at default 0.5",20,0.9731,0.93055,0.99638,3979368.543,3234607.74,11585372.34,0.00072,0.0,20,0
+"LightGBM, block at cost-optimal threshold",20,0.98963,0.94946,0.99865,1558475.5125,602058.935,7721796.22,0.00453,0.0,12,2
+"LightGBM, block + review band",20,0.99266,0.95084,0.99854,1065257.5851,462320.7505,7144015.79,0.00181,19.81109,18,8
+Two-layer: BLOCK rules + LightGBM zones,20,0.99156,0.95029,0.99881,1301384.66692,415798.81325,7223915.79,0.00309,13.46649,16,7
+"LightGBM, expected-loss per transaction",20,0.99504,0.98927,0.99753,693815.44445,674429.37,1301879.46,0.00564,76.14567,2,3
