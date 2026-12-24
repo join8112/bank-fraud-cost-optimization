@@ -45,7 +45,7 @@ ORDER BY hour_of_day
 Q_DAILY = """
 SELECT
     f.day,
-    ANY_VALUE(s.split)                              AS split,
+    MODE(s.split)                                   AS split,   -- a day cut in two: the larger part
     COUNT(*)                                        AS n_transactions,
     SUM(f.is_fraud)                                 AS n_fraud,
     AVG(f.is_fraud)                                 AS fraud_rate,

@@ -52,6 +52,13 @@ def money(x):
     return f"{x:,.0f}"
 
 
+def number(v):
+    """A feature value the way a person would write it: 10,399,045 or 0.96, not 1.04e+07."""
+    if pd.isna(v):
+        return "n/a"
+    return f"{v:,.0f}" if abs(v) >= 1000 or float(v).is_integer() else f"{v:,.2f}"
+
+
 st.sidebar.header("Data")
 dataset = st.sidebar.radio("Dataset", list(DATASETS), key="dataset", on_change=_reset_thresholds,
                            help="On the real PaySim data one SQL feature almost separates fraud perfectly, so "
@@ -122,7 +129,8 @@ st.markdown("Move the thresholds and cost assumptions on the left to see how man
             f"({meta['n_fraud_test']:,} fraud rows: a transfer and the cash-out of the same money are one case).")
 if meta["data_source"] != "kaggle":
     st.info("Stress test: these numbers come from the built-in, deliberately noisier PaySim-style "
-            "**simulator**, not the Kaggle data.")
+            f"**simulator**, not the Kaggle data. It is one simulated month with {meta['n_incidents_test']:,} fraud "
+            "cases, so small gaps between settings are chance; *Models & rules* repeats it on more months.")
 else:
     st.info("Real Kaggle PaySim data. One feature, *moves the whole balance*, separates almost all fraud, "
             "so most thresholds give nearly the same result. Switch to the stress test to see the trade-offs.")
@@ -205,9 +213,9 @@ with tab2:
     top = g[g.shap > 0].nlargest(3, "shap")
     a.markdown("**Top reasons pushing the score up**")
     for _, t in top.iterrows():
-        a.markdown(f"- {t.label} = {t.value if pd.notna(t.value) else 'n/a'}")
+        a.markdown(f"- {t.label} = {number(t.value)}")
     g = g.reindex(g.shap.abs().sort_values(ascending=False).index).head(10)[::-1]
-    fig = go.Figure(go.Bar(x=g.shap, y=[f"{l} = {v:,.4g}" if pd.notna(v) else f"{l} = n/a" for l, v in zip(g.label, g.value)],
+    fig = go.Figure(go.Bar(x=g.shap, y=[f"{l} = {number(v)}" for l, v in zip(g.label, g.value)],
                            orientation="h", marker_color=[ORANGE if x > 0 else BLUE for x in g.shap]))
     fig.update_layout(title="SHAP contributions (log-odds): orange pushes towards fraud", height=430,
                       margin=dict(t=50, l=10))
@@ -222,6 +230,14 @@ with tab3:
     st.dataframe(show.style.format({"incident_recall": "{:.1%}", "amount_recall": "{:.1%}", "false_block_rate": "{:.2%}",
                                     "reviews_per_day": "{:,.0f}", "net_saving": "{:,.0f}", "saving_pct": "{:.1%}"}),
                  hide_index=True, width="stretch")
+    if "seed_summary" in D:
+        sd = D["seed_summary"]
+        st.subheader(f"The same policies on {sd.samples.max()} simulated months")
+        st.dataframe(sd[["policy", "saving_mean", "saving_min", "false_block_rate_mean", "reviews_per_day_mean",
+                         "within_limits_in", "cheapest_in"]].style.format(
+                             {"saving_mean": "{:.1%}", "saving_min": "{:.1%}", "false_block_rate_mean": "{:.2%}",
+                              "reviews_per_day_mean": "{:,.0f}"}), hide_index=True, width="stretch")
+        st.caption("within_limits_in and cheapest_in count months. No policy is cheapest every time.")
     c1, c2 = st.columns(2)
     with c1:
         st.subheader("Models (no accuracy: PR-AUC and recall)")

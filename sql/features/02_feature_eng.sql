@@ -19,6 +19,10 @@
 -- the inputs would drift (PSI > 1) by construction. The first 7 days are a
 -- warm-up period that only feeds history and is not used to train or test.
 --
+-- History follows the money. A CASH_IN is a deposit: it raises the balance of
+-- nameOrig and lowers that of nameDest (dq_balance_direction). It is therefore
+-- left out of both histories: the payer did not spend and the payee did not receive.
+--
 -- Fields recorded after settlement (orig_balance_after, dest_balance_after)
 -- are kept with a post_ prefix for the leakage demonstration only; they are
 -- never used by the production models.
@@ -26,14 +30,14 @@
 
 CREATE OR REPLACE TABLE features AS
 WITH
--- ---- 1. history of the paying (origin) account --------------------------------
+-- ---- 1. history of the paying (origin) account: money sent ---------------------
 orig_hist AS (
     SELECT
         tx_id,
-        COUNT(*)    OVER w_orig_7d   AS orig_n_prev_7d,
-        AVG(amount) OVER w_orig_7d   AS orig_avg_amount_prev_7d,
-        COUNT(*)    OVER w_orig_24h  AS orig_n_prev_24h,
-        COALESCE(SUM(amount) OVER w_orig_24h, 0) AS orig_amount_prev_24h
+        COUNT(*)    FILTER (tx_type <> 'CASH_IN') OVER w_orig_7d   AS orig_n_prev_7d,
+        AVG(amount) FILTER (tx_type <> 'CASH_IN') OVER w_orig_7d   AS orig_avg_amount_prev_7d,
+        COUNT(*)    FILTER (tx_type <> 'CASH_IN') OVER w_orig_24h  AS orig_n_prev_24h,
+        COALESCE(SUM(amount) FILTER (tx_type <> 'CASH_IN') OVER w_orig_24h, 0) AS orig_amount_prev_24h
     FROM stg_transactions
     WINDOW
         w_orig_7d  AS (PARTITION BY orig_account ORDER BY event_t
@@ -41,19 +45,21 @@ orig_hist AS (
         w_orig_24h AS (PARTITION BY orig_account ORDER BY event_t
                        RANGE BETWEEN 249999999 PRECEDING AND 1 PRECEDING)
 ),
--- ---- 2. history of the receiving (destination) account ------------------------
+-- ---- 2. history of the receiving (destination) account: money received ---------
 dest_hist AS (
     SELECT
         tx_id,
-        COUNT(*)     OVER w_dest_7d                                    AS dest_n_in_prev_7d,
-        COUNT(*)     OVER w_dest_1h                                    AS dest_n_in_prev_1h,
-        COUNT(*)     OVER w_dest_24h                                   AS dest_n_in_prev_24h,
-        COALESCE(SUM(amount) OVER w_dest_24h, 0)                       AS dest_amount_in_prev_24h,
+        COUNT(*) FILTER (tx_type <> 'CASH_IN') OVER w_dest_7d          AS dest_n_in_prev_7d,
+        COUNT(*) FILTER (tx_type <> 'CASH_IN') OVER w_dest_1h          AS dest_n_in_prev_1h,
+        COUNT(*) FILTER (tx_type <> 'CASH_IN') OVER w_dest_24h         AS dest_n_in_prev_24h,
+        COALESCE(SUM(amount) FILTER (tx_type <> 'CASH_IN') OVER w_dest_24h, 0)
+                                                                       AS dest_amount_in_prev_24h,
         -- conditional aggregation inside a window: incoming TRANSFERs only
         COALESCE(SUM(CASE WHEN tx_type = 'TRANSFER' THEN 1 ELSE 0 END) OVER w_dest_24h, 0)
                                                                        AS dest_n_transfer_in_prev_24h,
         -- hours since the payee last received money, capped at 7 days
-        COALESCE(step - MAX(step) OVER w_dest_7d, 168)                 AS dest_hours_since_last_in
+        COALESCE(step - MAX(step) FILTER (tx_type <> 'CASH_IN') OVER w_dest_7d, 168)
+                                                                       AS dest_hours_since_last_in
     FROM stg_transactions
     WINDOW
         w_dest_7d  AS (PARTITION BY dest_account ORDER BY event_t

@@ -1,10 +1,15 @@
 -- =============================================================================
 -- 01_data_cleaning.sql
--- raw_transactions  ->  stg_transactions, dq_summary
+-- raw_transactions  ->  stg_transactions, dq_summary, dq_balance_direction
 --
 -- raw_transactions is the PaySim log loaded as-is, plus tx_id = position in
 -- the file. PaySim's step is one hour; rows inside the same hour are in event
 -- order in the file, so (step, tx_id) is our event clock.
+--
+-- Direction of money: a CASH_IN is a deposit. It adds to the balance of nameOrig
+-- and lowers the balance of nameDest, the opposite of every other type. So for a
+-- CASH_IN nameDest is not a payee that received money and nameOrig did not spend
+-- any. dq_balance_direction checks this against the recorded balances.
 -- =============================================================================
 
 -- ---- 1. data-quality summary on the raw file (conditional aggregation) --------
@@ -24,9 +29,12 @@ SELECT
                                              oldbalanceOrg, oldbalanceDest FROM raw_transactions))
                                                                     AS n_exact_duplicates,
     SUM(CASE WHEN isFlaggedFraud = 1 AND isFraud = 1 THEN 1 ELSE 0 END) AS n_legacy_flagged_fraud,
-    -- recorded balances that do not add up (a PaySim artefact, see report 01)
+    -- recorded balances that do not add up (a PaySim artefact, see report 01); a
+    -- CASH_IN lowers the balance of nameDest ("_" in LIKE also matches CASH-IN)
     SUM(CASE WHEN nameDest NOT LIKE 'M%'
-              AND ABS(oldbalanceDest + amount - newbalanceDest) > 1 THEN 1 ELSE 0 END) AS n_dest_balance_mismatch
+              AND ABS(oldbalanceDest - newbalanceDest
+                      + CASE WHEN UPPER(type) LIKE 'CASH_IN' THEN -amount ELSE amount END) > 1
+             THEN 1 ELSE 0 END)                                     AS n_dest_balance_mismatch
 FROM raw_transactions;
 
 -- ---- 2. cleaned staging table -------------------------------------------------
@@ -68,3 +76,19 @@ SELECT
     -- event clock: hour first, file order inside the hour (tx_id < 10 million)
     CAST(step AS BIGINT) * 10000000 + tx_id                 AS event_t
 FROM typed;
+
+-- ---- 3. which way does the money move? ------------------------------------------
+-- Per type, merchants excluded (they carry no balances): does the recorded balance
+-- of nameDest / nameOrig rise or fall?
+CREATE OR REPLACE TABLE dq_balance_direction AS
+SELECT
+    tx_type,
+    COUNT(*)                                                        AS n_transactions,
+    ROUND(AVG(CASE WHEN dest_balance_after > dest_balance_before THEN 1.0 ELSE 0 END), 4) AS dest_balance_rises,
+    ROUND(AVG(CASE WHEN dest_balance_after < dest_balance_before THEN 1.0 ELSE 0 END), 4) AS dest_balance_falls,
+    ROUND(AVG(CASE WHEN orig_balance_after > orig_balance_before THEN 1.0 ELSE 0 END), 4) AS orig_balance_rises,
+    ROUND(AVG(CASE WHEN orig_balance_after < orig_balance_before THEN 1.0 ELSE 0 END), 4) AS orig_balance_falls
+FROM stg_transactions
+WHERE NOT dest_is_merchant
+GROUP BY tx_type
+ORDER BY n_transactions DESC;

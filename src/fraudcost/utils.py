@@ -67,6 +67,12 @@ def load_scores():
     return pd.read_parquet(PROCESSED_DIR / "scores.parquet")
 
 
+def period_days(step):
+    """Length of a period in days, from its hourly steps. Splits start and end inside a
+    day, so counting calendar days would make every per-day figure too small."""
+    return (step.max() - step.min() + 1) / 24
+
+
 def money(x):
     """Compact money label: 1.2M, 35.4k."""
     x = float(x)

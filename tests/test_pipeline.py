@@ -9,8 +9,10 @@ from fraudcost.config import SQL_DIR
 from fraudcost.explainability import _shap_values, block_reasons, model_inputs
 from fraudcost.monitor import psi
 from fraudcost.policy import bin_table, evaluate, optimise
-from fraudcost.preprocessing import FEATURES, build_models, xy
+from fraudcost.preprocessing import BINARY, COUNTS, FEATURES, FraudSMOTE, build_models, xy
 from fraudcost.simulate import simulate
+from fraudcost.stress_seeds import one_sample, summarise
+from fraudcost.utils import period_days
 
 COSTS = {"loss_rate_missed_fraud": 1.0, "cost_false_block": 100.0, "cost_review": 10.0,
          "review_catch_rate": 1.0, "review_friction_rate": 0.0}
@@ -92,6 +94,24 @@ def test_windows_reach_the_nth_hour_back():
     assert last.loc["P450", "dest_n_in_prev_7d"] == 1 and last.loc["P450", "dest_hours_since_last_in"] == 168
 
 
+def test_deposits_are_not_payments():
+    """A CASH_IN raises the balance of nameOrig and lowers that of nameDest, so it is neither
+    money the payee received nor money the payer spent."""
+    deposit = {**tx(200, "CASH_IN", 900.0, "C1", "C2", balance=0.0), "newbalanceOrig": 900.0,
+               "oldbalanceDest": 5000.0, "newbalanceDest": 4100.0}
+    con = run_sql(pd.DataFrame([deposit, tx(201, "TRANSFER", 700.0, "C1", "C2"), tx(202, "TRANSFER", 50.0, "C1", "C2")]))
+    first, second = con.execute("SELECT * FROM features ORDER BY tx_id").df().to_dict("records")
+    assert first["is_new_payee"] == 1 and first["dest_n_in_prev_7d"] == 0 and first["dest_hours_since_last_in"] == 168
+    assert first["orig_n_prev_7d"] == 0 and np.isnan(first["amount_vs_orig_avg"])
+    assert second["dest_n_in_prev_7d"] == second["dest_n_in_prev_24h"] == second["dest_n_in_prev_1h"] == 1
+    assert second["dest_amount_in_prev_24h"] == second["orig_amount_prev_24h"] == 700.0
+    assert con.execute("SELECT rule_action FROM rule_hits ORDER BY tx_id").fetchall()[0] == ("BLOCK",)   # R1
+    direction = con.execute("SELECT * FROM dq_balance_direction WHERE tx_type = 'CASH_IN'").df().iloc[0]
+    assert direction.dest_balance_falls == 1 and direction.orig_balance_rises == 1
+    # 4100 = 5000 - 900 adds up; the two transfers left the payee's balance at 0 and do not
+    assert con.execute("SELECT n_dest_balance_mismatch FROM dq_summary").fetchone()[0] == 2
+
+
 def test_fraud_incidents_pair_the_two_legs(raw):
     con = run_sql(pd.DataFrame([
         tx(200, "TRANSFER", 777.0, "C1", "C2", fraud=1), tx(200, "CASH_OUT", 777.0, "C2", "C3", fraud=1),
@@ -169,6 +189,29 @@ def test_optimise_matches_brute_force():
         optimise(t, costs, th, use_rules="all", max_review=0, max_false_block_rate=0)
 
 
+def test_per_day_figures_use_elapsed_hours():
+    assert period_days(pd.Series([379, 500, 743])) == pytest.approx(365 / 24)      # 15.2 days, not 16 dates
+
+
+def test_smote_makes_possible_transactions(full):
+    X = full[FEATURES].fillna(0)
+    new, y = FraudSMOTE(FEATURES, sampling_strategy=0.1).fit_resample(X, full.is_fraud.to_numpy())
+    np.testing.assert_array_equal(new[:len(X)], X.to_numpy())
+    made = pd.DataFrame(new[len(X):], columns=FEATURES)
+    assert len(made) > 0 and y[len(X):].all()
+    assert set(np.unique(made[BINARY])) <= {0.0, 1.0} and made.hour_of_day.isin(range(24)).all()
+    assert (made[COUNTS] % 1 == 0).all().all()
+    fraud = X[full.is_fraud == 1]
+    assert made.amount.between(fraud.amount.min() - 1, fraud.amount.max() + 1).all()     # back on the original scale
+
+
+def test_stress_test_can_be_repeated():
+    runs = pd.concat([one_sample(s, "LightGBM (no weighting)", rows=60_000) for s in (1, 2)])
+    s = summarise(runs)
+    assert (s.samples == 2).all() and s.cheapest_in.sum() >= 2 and "No fraud control" not in set(s.policy)
+    pd.testing.assert_frame_equal(runs[runs.seed == 1], one_sample(1, "LightGBM (no weighting)", rows=60_000))
+
+
 # ---- monitoring and explanations --------------------------------------------------
 
 def test_psi_is_zero_for_same_distribution():
@@ -188,6 +231,8 @@ def test_psi_sees_drift_in_mostly_zero_features():
     base = amounts(0.05)
     assert psi(base, amounts(0.05)) < 0.01
     assert 0.45 < psi(base, amounts(0.30)) < 0.6
+    # 85% zeros -> 70%: the 90th percentile is above zero, yet zero needs its own bin (0.13)
+    assert 0.11 < psi(amounts(0.15), amounts(0.30)) < 0.16
     flag = np.repeat([0.0, 1.0], [900, 100])
     assert psi(flag, flag) == 0 and psi(flag, 1 - flag) > 1
     assert np.isfinite(psi(np.zeros(100), np.arange(100))) and np.isfinite(psi([np.nan] * 5, [1.0] * 5))
