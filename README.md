@@ -6,7 +6,7 @@ reason codes, drift monitoring and a Streamlit cost simulator.**
 
 [![Open the live dashboard](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://bank-fraud-cost-optimization.streamlit.app/)
 **Live demo:** [bank-fraud-cost-optimization.streamlit.app](https://bank-fraud-cost-optimization.streamlit.app/): move the block and review
-thresholds and the cost assumptions, and switch between the real data and the stress test.
+thresholds and the cost assumptions, and switch between the PaySim data and the stress test.
 
 [![Dashboard](reports/figures/dashboard.png)](https://bank-fraud-cost-optimization.streamlit.app/)
 
@@ -19,7 +19,7 @@ thresholds and the cost assumptions, and switch between the real data and the st
 > 結果：測試期 2,003 起詐欺、32 億。兩條 SQL 攔截規則零誤擋，擋下 99.7% 的案件與 98.5% 的金額；LightGBM 提高到 99.9% 與 99.8%，而且幾乎都在第一步「轉帳」就攔下，規則在這一步只攔得下 69% 的金額。因為 PaySim 的詐欺幾乎可以完美分開，我另外做了加入雜訊的**壓力測試**，用來展示門檻、審核量與誤擋率之間的取捨。
 > 面試講稿（1 分鐘與 3 分鐘版）在 [reports/executive_summary.md](reports/executive_summary.md)。
 
-![Rules and model on the real data](reports/figures/08_policy_comparison.png)
+![Rules and model on the PaySim data](reports/figures/08_policy_comparison.png)
 
 ## Why this project
 
@@ -32,7 +32,7 @@ a classification contest, and shows every step a bank would ask about: where the
 features come from, how leakage was ruled out, why a transfer was stopped and how
 to know when the model goes stale.
 
-## Results on the real data (Kaggle PaySim)
+## Results on the public dataset (Kaggle PaySim)
 
 6,362,620 transactions over 31 days, 8,213 of them fraud (0.13%), all in
 TRANSFER and CASH_OUT. The test period is days 16–31: 390,510 transfers and
@@ -51,7 +51,7 @@ mule and a CASH_OUT of the same amount in the same hour: 3,993 fraud rows here, 
 | Logistic regression, cost-optimal threshold | 99.9% | 99.7% | 0 | 0 | 99.7% |
 | **LightGBM, any threshold from 0.5 to the cost optimum** | **99.9%** | **99.8%** | **0** | **0** | **99.8%** |
 
-What the real data says:
+What the PaySim data says:
 
 - **One SQL feature nearly solves PaySim.** "Moves the whole balance" fires on
   0.15% of transactions, covers 98% of fraud rows and is fraud 99.9% of the time.
@@ -130,7 +130,7 @@ everything, from the raw log to the thresholds, on 20 simulated months:
 The figures, SHAP cases and dashboard view of the stress test show one of these months
 (seed 42).
 
-Full write-ups (real data and stress test): [01 data and EDA](reports/01_data_and_eda.md) ·
+Full write-ups (PaySim and stress test): [01 data and EDA](reports/01_data_and_eda.md) ·
 [02 models](reports/02_models.md) · [03 cost and two-layer defence](reports/03_cost_and_defence.md) ·
 [executive summary and interview scripts](reports/executive_summary.md).
 
@@ -169,7 +169,7 @@ Full write-ups (real data and stress test): [01 data and EDA](reports/01_data_an
 7. **Monitoring** (`monitor.py`): PSI of the score daily and of every input over the
    test period.
 8. **Dashboard** (`dashboard/app.py`): sliders for the thresholds and every cost
-   assumption, and a switch between the real data and the stress test; it reads
+   assumption, and a switch between the PaySim data and the stress test; it reads
    aggregated score-bin counts and the report tables.
 
 ## Interactive demo
@@ -181,7 +181,7 @@ and review thresholds, switch the rule layer on or off and change every cost
 assumption, and immediately see fraud cases stopped, money stopped, genuine customers
 blocked, reviews per day and the net saving; it also shows the SHAP reason codes
 for single transactions and the drift monitor. A switch in the sidebar moves
-between the real PaySim results and the stress test.
+between the PaySim results and the stress test.
 
 ```bash
 pip install -r dashboard/requirements.txt
@@ -235,7 +235,7 @@ src/fraudcost/
   monitor.py           PSI of score and inputs, daily
   export_dashboard.py  aggregated dashboard inputs
 dashboard/  app.py + data/ (aggregates and three example transactions)
-reports/    01-03 write-ups, executive_summary.md, figures/ and tables/ (real data),
+reports/    01-03 write-ups, executive_summary.md, figures/ and tables/ (PaySim),
             stress_test/ (noisier simulation)
 tests/      schema, no-future-leakage, windows, cost maths, PSI, SHAP, dashboard
 constraints.txt  exact package versions behind the published results
@@ -256,9 +256,9 @@ make test         # unit tests incl. the no-future-leakage check
 make app          # Streamlit dashboard
 ```
 
-### Reproduce with the real data
+### Reproduce with the Kaggle data
 
-The real data is [PaySim on Kaggle](https://www.kaggle.com/datasets/ealaxi/paysim1)
+The public dataset is [PaySim on Kaggle](https://www.kaggle.com/datasets/ealaxi/paysim1)
 (`ealaxi/paysim1`). It is not redistributed here: `data/` is git-ignored.
 
 - **On GitHub, without your key ever leaving GitHub:** add two repository secrets,
@@ -270,4 +270,4 @@ The real data is [PaySim on Kaggle](https://www.kaggle.com/datasets/ealaxi/paysi
   `make all` (download ≈ 180 MB, pipeline ≈ 10–20 minutes).
 
 `make all-sim` runs the simulator into the default folders (even if the Kaggle file
-is there) and overwrites the real-data results; use `make stress-test` instead.
+is there) and overwrites the PaySim results; use `make stress-test` instead.
